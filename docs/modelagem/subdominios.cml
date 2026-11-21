@@ -1,0 +1,32 @@
+Domain MobilidadeEstudantil {
+    domainVisionStatement = "Estudantes da CESAR School combinam caronas de ida ou volta e acertam o valor de cada participação."
+    Subdomain GestaoDeCaronas { type = CORE_DOMAIN }
+    Subdomain AcessoAcademico { type = GENERIC_SUBDOMAIN }
+    Subdomain VeiculosEAbastecimentos { type = SUPPORTING_DOMAIN }
+    Subdomain CobrancasEResultados { type = SUPPORTING_DOMAIN }
+    Subdomain ComunicacaoDaCarona { type = SUPPORTING_DOMAIN }
+}
+
+BoundedContext Caronas implements GestaoDeCaronas {
+    domainVisionStatement = "Gerir a oferta, os pedidos, o planejamento, a viagem e a avaliação das participações."
+}
+BoundedContext Identidade implements AcessoAcademico {
+    domainVisionStatement = "Identificar o estudante e controlar o acesso e o progresso dos guias por conta."
+}
+BoundedContext Garagem implements VeiculosEAbastecimentos {
+    domainVisionStatement = "Manter veículos do motorista e referências de combustível."
+}
+BoundedContext Financeiro implements CobrancasEResultados {
+    domainVisionStatement = "Conferir recebimentos, resolver cobranças e guardar o recorte de cada relatório."
+    Aggregate Relatorios {
+        Entity RelatorioSalvo {
+            aggregateRoot
+            Long id
+            Date salvoEm
+            String conteudo
+        }
+    }
+}
+BoundedContext Comunicacao implements ComunicacaoDaCarona {
+    domainVisionStatement = "Entregar avisos aos envolvidos e manter conversas privadas por participação."
+}

@@ -1,0 +1,15 @@
+import "./subdominios.cml"
+
+ContextMap CarCesar {
+    type = SYSTEM_LANDSCAPE
+    state = TO_BE
+
+    contains Identidade, Garagem, Caronas, Financeiro, Comunicacao
+
+    Identidade [U]->[D] Garagem
+    Identidade [U]->[D] Caronas
+    Garagem [U]->[D] Caronas
+    Caronas [U]->[D] Financeiro
+    Caronas [U]->[D] Comunicacao
+    Financeiro [U]->[D] Comunicacao
+}
