@@ -1,0 +1,17 @@
+/* Header animation adapted from the user-provided model. */
+.cc-motion-caption{display:flex;flex-direction:column;align-items:center;justify-content:center;width:240px;flex-shrink:0;gap:4px;padding-top:12px}
+.cc-header-road{position:relative;display:block;width:240px;height:34px;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 20%,#000 80%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 20%,#000 80%,transparent)}
+.cc-road-surface{position:absolute;bottom:6px;left:0;width:100%;height:8px;background:#fafaf8;display:flex;align-items:center}
+.cc-road-surface:after{content:"";width:100%;border-top:1px dashed #c9c9bf}
+.cc-driving-car{position:absolute;bottom:2px;left:0;animation:cc-drive-across 6s linear infinite;will-change:transform}
+.cc-driving-car svg{display:block}
+.cc-car-body-bounce{animation:cc-car-bounce .4s ease-in-out infinite}
+.cc-wheel-spin{animation:cc-wheel-spin .8s linear infinite}
+.cc-wind-line-1{animation:cc-wind-flow 1.2s linear infinite}
+.cc-wind-line-2{animation:cc-wind-flow 1.5s linear infinite .4s}
+.cc-wind-line-3{animation:cc-wind-flow 1.3s linear infinite .8s}
+@keyframes cc-drive-across{from{transform:translateX(-80px)}to{transform:translateX(260px)}}
+@keyframes cc-car-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes cc-wheel-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes cc-wind-flow{0%{transform:translateX(5px);opacity:0}20%{opacity:1}80%{transform:translateX(-15px);opacity:1}100%{transform:translateX(-25px);opacity:0}}
+@media(max-width:1000px){.cc-motion-caption{display:none}}

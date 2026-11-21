@@ -1,0 +1,32 @@
+CARCESAR
+Pacote para concluir o sistema acadêmico
+Preparado em 21 de novembro de 2026
+
+O QUE ENVIAR AO NOVO CHAT
+
+Envie o ZIP completo CarCesar-Pacote-Backend.zip. Ele reúne o documento principal, o código atual, os testes e as referências. Se precisar enviar separadamente, envie o documento 01 e a pasta materiais-de-apoio inteira, compactada. Não envie somente index.html: ele depende dos outros arquivos.
+
+COMO COMEÇAR A CONVERSA
+
+Copie esta mensagem:
+
+"Quero que você conclua o CarCesar como um produto acadêmico final funcional. Leia primeiro o documento 01-CarCesar-Contexto-e-Prompt.txt, que contém as decisões atuais e as instruções de execução. Examine também o código e os documentos anexados. Implemente o backend, o banco, a autenticação e a integração do frontend existente, seguindo os critérios de entrega desse documento. Não quero apenas um plano nem outro protótipo. O integrante 5 fica sem definição e não deve bloquear o trabalho. Preserve o visual aprovado e avance autonomamente nas decisões técnicas de baixo impacto."
+
+ORDEM DE LEITURA
+
+1. 01-CarCesar-Contexto-e-Prompt.txt: referência principal, completa e pesquisável.
+2. 01-CarCesar-Contexto-e-Prompt.pdf: mesmo conteúdo em formato de leitura.
+3. materiais-de-apoio/codigo/carcesar: código atual e testes de referência.
+4. materiais-de-apoio/documentos/CarCesar-Atividade-2026-02-revisada.pdf: funcionalidades e telas, anterior às últimas decisões.
+5. materiais-de-apoio/documentos/historico: enunciado e planejamento antigo, somente para contexto.
+6. materiais-de-apoio/telas: capturas das interfaces existentes.
+
+IMPORTANTE
+
+O documento principal prevalece sobre orientações antigas dos anexos. A regra antiga de construir uma tela por vez e aguardar aprovação não vale para esta tarefa. O objetivo agora é concluir e integrar o produto dentro do escopo acadêmico.
+
+A instrução expressa da seção 1 exige converter todos os aspectos de demonstração ou protótipo em versão final funcional e retirar roteiro, atalhos fictícios e controles de simulação da interface entregue. Exemplos e ferramentas de teste ficam somente no ambiente de desenvolvimento, sem substituir operações reais.
+
+O código copiado representa o estado encontrado nesta data. As últimas decisões foram documentadas, mas ainda não foram implementadas. Esta entrega organiza a passagem de contexto; não afirma que o backend está pronto.
+
+Nenhum banco de dados de uso, credencial, pasta .git, arquivo de ambiente ou arquivo temporário foi incluído. O código e o PDF de atividade originais foram preservados.

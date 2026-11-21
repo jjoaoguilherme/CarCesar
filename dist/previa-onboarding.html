@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primeiro acesso | CarCesar</title>
+  <link rel="stylesheet" href="previa-onboarding.css">
+  <script src="previa-onboarding.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="CarCesar"><span aria-hidden="true">C↗</span>carcesar<b>.</b></a>
+    <span class="tag">Prévia do onboarding</span>
+  </header>
+  <main>
+    <aside class="intro">
+      <p class="eyebrow">FEITO POR ALUNOS. PARA ALUNOS.</p>
+      <h1>Seu caminho começa aqui<span>.</span></h1>
+      <p>Prepare sua conta institucional para pegar ou oferecer carona com a comunidade CESAR School.</p>
+      <ol class="progress" aria-label="Etapas do primeiro acesso">
+        <li aria-current="step"><span>01</span><div><strong>Cadastro</strong><small>Informe seu e-mail institucional</small></div></li>
+        <li><span>02</span><div><strong>Verificação de e-mail</strong><small>Confirme o código de acesso</small></div></li>
+        <li><span>03</span><div><strong>Perfil do estudante</strong><small>Complete seus dados para viajar</small></div></li>
+      </ol>
+    </aside>
+    <section class="panel" aria-label="Configuração da conta">
+      <form id="register" data-step="0">
+        <p class="eyebrow">01 / CADASTRO</p>
+        <h2>Crie sua conta</h2>
+        <p>Use seu e-mail institucional com domínio <strong>@cesar.school</strong>.</p>
+        <label>Nome completo<input name="name" required autocomplete="name" maxlength="100"></label>
+        <label>E-mail institucional<input name="email" type="email" required autocomplete="email" placeholder="seu.nome@cesar.school" aria-describedby="register-error"></label>
+        <label>Senha<input name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></label>
+        <p class="error" id="register-error" role="alert"></p>
+        <button class="primary" type="submit">Continuar para verificação</button>
+      </form>
+      <form id="verify" data-step="1" hidden>
+        <p class="eyebrow">02 / VERIFICAÇÃO</p>
+        <h2>Confirme seu e-mail</h2>
+        <p>Digite o código de seis dígitos para confirmar <strong id="target-email"></strong>.</p>
+        <div class="demo-code"><span>Código para testar a prévia</span><strong id="sample-code" aria-live="polite"></strong><small>O código expira em 10 minutos.</small></div>
+        <label>Código de verificação<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-describedby="verify-error"></label>
+        <p class="error" id="verify-error" role="alert"></p>
+        <button class="primary" type="submit">Confirmar e-mail</button>
+        <div class="links"><button type="button" id="resend">Gerar novo código de teste</button><button type="button" id="edit-email">Corrigir e-mail</button></div>
+      </form>
+      <form id="profile" data-step="2" hidden>
+        <p class="eyebrow">03 / PERFIL</p>
+        <span class="verified">✓ E-mail institucional confirmado</span>
+        <h2>Complete seu perfil</h2>
+        <p>Esses dados identificam você como passageiro e motorista.</p>
+        <label>Nome completo<input name="name" required autocomplete="name" maxlength="100"></label>
+        <label>E-mail institucional<input name="email" type="email" readonly></label>
+        <label>Matrícula<input name="academic" required maxlength="32" placeholder="Informe sua matrícula"></label>
+        <label>Telefone com DDD<input name="phone" type="tel" required autocomplete="tel" placeholder="(81) 90000-0000" aria-describedby="profile-error"></label>
+        <p class="error" id="profile-error" role="alert"></p>
+        <button class="primary" type="submit">Concluir perfil</button>
+      </form>
+      <div id="done" data-step="3" hidden>
+        <p class="eyebrow">PERFIL CONCLUÍDO</p>
+        <h2>Tudo pronto para sua primeira carona.</h2>
+        <p>Escolha uma área para ver o guia e começar.</p>
+        <div class="links"><a class="primary" href="index.html#boas-vindas-passageiro">Pegar carona</a><a class="primary" href="index.html#boas-vindas-motorista">Dar carona</a></div>
+      </div>
+    </section>
+  </main>
+  <footer>CarCesar · Comunidade CESAR School</footer>
+</body>
+</html>

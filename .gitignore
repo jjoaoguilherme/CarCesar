@@ -1,0 +1,13 @@
+/data/
+/target/
+/.build-cache/
+/.idea/
+*.iml
+*.mv.db
+*.trace.db
+*.sqlite
+*.sqlite-*
+node_modules/
+.env
+.env.*
+!.env.example

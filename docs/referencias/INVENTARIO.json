@@ -1,0 +1,290 @@
+{
+  "data": "2026-11-21",
+  "arquivos": [
+    {
+      "arquivo": "00-LEIA-PRIMEIRO.txt",
+      "bytes": 2617,
+      "sha256": "67971a023206d32ed3bc3bbfae211a7b0c818202d9296765778cdcd36b4e70ed"
+    },
+    {
+      "arquivo": "01-CarCesar-Contexto-e-Prompt.pdf",
+      "bytes": 117143,
+      "sha256": "f92af2bdc6e3da7cff709e31494c64f3ae672f194b6bc0e6de809bfec07787ab"
+    },
+    {
+      "arquivo": "01-CarCesar-Contexto-e-Prompt.txt",
+      "bytes": 49522,
+      "sha256": "a808d619c853a6753e1a959e2366772fb836f5f3a8d939fe4a615382d85cf017"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/app.js",
+      "bytes": 11200,
+      "sha256": "2c66092d7c019d1aff567be74db13a04f0b4a18c2e363e838a4ec829ae10227a"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/areas.css",
+      "bytes": 5616,
+      "sha256": "f336dbc1cb6a0ce99a174d843fb62a57c891c0bbe181ade731790b502280fb0b"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/demo.js",
+      "bytes": 7215,
+      "sha256": "5ef022d170d5d86eb20f2e622c9c77f76b65be890dd5e05d46921d7e28fb27c6"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/domain.js",
+      "bytes": 31876,
+      "sha256": "b9e1ee908f8b6a98d0abc5d6f5114421474d07d4544e18f5529a9fd7a106d370"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/driver-onboarding.js",
+      "bytes": 8893,
+      "sha256": "fd95292e8e63388dda9bcbf651ef14e63890e127b606a8fd2a8ce3cd8b6e5a57"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/finance-trends.js",
+      "bytes": 5080,
+      "sha256": "04afcb86ca2036286e4937829d807f96cbce312374febde6cb90450e32f61fcc"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/header-animation.css",
+      "bytes": 1651,
+      "sha256": "a539d5754faeb333d0f2237fef8d142326631b33a3ee6b337506309baf3e87ae"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/index.html",
+      "bytes": 21091,
+      "sha256": "bf217557b5476655791a92f83e7a9503e4d84334d739fcf963ffecca90840078"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/live-trip.js",
+      "bytes": 6735,
+      "sha256": "b4bf1b09257c57086d36b85e19ee550d3e1da5cdf6295ecf5dd44057f536f07d"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/onboarding.css",
+      "bytes": 10752,
+      "sha256": "4faf390f560ad1ae58f095bf80e90f1776a0c723e55c046499496d53c2986b54"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/onboarding.js",
+      "bytes": 7595,
+      "sha256": "a01924645641bad5c720c2da3780652523520fe3d01779bf04ea1949962c9f2f"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-administracao.css",
+      "bytes": 3705,
+      "sha256": "ccb0c9d666bc51c600cb370456220e7ef89e4bb23e5b87538f8bd036f1940a44"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-administracao.html",
+      "bytes": 2339,
+      "sha256": "df1a1fb0e06695d8ba98fcbaf09d2ac4889476451b50f833da7cee9b89b4d6a1"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-administracao.js",
+      "bytes": 3828,
+      "sha256": "e8e3c29bbb9709eba235b2e2a4faa445989a15e7675e95e43b6b029d807b0870"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-animacao.html",
+      "bytes": 19502,
+      "sha256": "d1d17009cd12b0182c1fb4f744eb2912b9a2c7ac4f8b1b9e43ac1e1a61958169"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-onboarding.css",
+      "bytes": 3698,
+      "sha256": "d5311e4adf0d68b4a65edcb0a099e4ccbe7386d4311ad8a2106cf92ada0254a0"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-onboarding.html",
+      "bytes": 4440,
+      "sha256": "015a25eb2328af96fae3b7b65e7c68292e01ce75fac11e5c5b731cbaa2c293f7"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/previa-onboarding.js",
+      "bytes": 4032,
+      "sha256": "36a4c0a301707f972670d5132073836f8dc069c6b462d1d26f66452705cbca26"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/profile.css",
+      "bytes": 3349,
+      "sha256": "82b163c0303848678da64d4f5d674517fe259a33b55e132ab6ffaa84ccd958d8"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/profile.js",
+      "bytes": 3677,
+      "sha256": "673e1c9b9f76323d701e2fc3ece54aa01ceeae007d430efb193c35b2ee5c8379"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/styles.css",
+      "bytes": 8265,
+      "sha256": "d87725066ea9169ed780dd3eba1ff4abc0822924b2f5f335a3020f2d853bcfdb"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/tour.css",
+      "bytes": 2002,
+      "sha256": "b9b29e6b4ad93b11c2aff107eddd8854d4e35588d7066fe0736819c7482ad1a9"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/tour.js",
+      "bytes": 16544,
+      "sha256": "f860ece743d9bda64237919fb13f867cb95a759fbee42ede1f2205b3ffe7693b"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/vendor/qrcode-LICENSE.txt",
+      "bytes": 1058,
+      "sha256": "9e0d5301ff1b5c29f386b84ba5b35009920ab12d8b1945732e3e1ac0672ad0d1"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/vendor/qrcode.js",
+      "bytes": 56694,
+      "sha256": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/workspace.css",
+      "bytes": 27199,
+      "sha256": "3ebae40f3338ba113d905642bfcf1bce968ce542c08b2a7464c720d98715887a"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/dist/workspace.js",
+      "bytes": 98893,
+      "sha256": "767f642f546fb71f479cbf3178bd96f6d9d4920da518c31a30771276a82c47f4"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/domain.test.cjs",
+      "bytes": 11470,
+      "sha256": "0a76a180e83dd0916b02d1def5c155d44c2617becc7a37f19680d44e55e3038f"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/README.md",
+      "bytes": 15329,
+      "sha256": "52102b834f3769b55dd14ac9645f30c5303e0268cfdf3fad435309cfa800cb2e"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/screens.test.cjs",
+      "bytes": 5107,
+      "sha256": "a8e0091ae851088f283f14bcb688bf25bd6fd6b6ee522001b0785e9c84fb4ab0"
+    },
+    {
+      "arquivo": "materiais-de-apoio/codigo/carcesar/server.cjs",
+      "bytes": 4557,
+      "sha256": "28f3799b93b699675fd906c23e0100825ec675356a48b2dafe9299606c6401cb"
+    },
+    {
+      "arquivo": "materiais-de-apoio/documentos/CarCesar-Atividade-2026-02-revisada.pdf",
+      "bytes": 1452962,
+      "sha256": "415902e2f506fc12bdbfc74a139eb5353cea541687a46e4d52b8e5c3de94bc22"
+    },
+    {
+      "arquivo": "materiais-de-apoio/documentos/historico/Atividade-2026-02-Enunciado-Original.pdf",
+      "bytes": 181817,
+      "sha256": "f768a54dfc46416490c8792092e4e2029e24b74a6d42c29538d421b5b145cc88"
+    },
+    {
+      "arquivo": "materiais-de-apoio/documentos/historico/CarCesar-Planejamento-Inicial-HISTORICO.pdf",
+      "bytes": 54252,
+      "sha256": "c1cabf58d4c680c5daae584c1ff5cc171b48cffdaf425db98cc8383ef34cc438"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Administracao-Usuarios.png",
+      "bytes": 79495,
+      "sha256": "5d5cb868002f0bd2035105af4e3a339bd10faaaf1e8446e8f7be60e63d84795a"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Avaliacao-Carona.png",
+      "bytes": 22667,
+      "sha256": "bf100341365b7868c842f4781a855225381f894aa4dabe1bb56659f2e011116b"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Demonstracao-Motorista.png",
+      "bytes": 210042,
+      "sha256": "47aaaafcc910e4f597133e639bef0d8a6278c5941a12538efddb7c26e09265bf"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Escolha-Pagamento.png",
+      "bytes": 33168,
+      "sha256": "62d7b24ac6f50bed48015f4ce1cfe59014feb705dfaae857e6f947c0843d83ef"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Gestao-de-Caronas.png",
+      "bytes": 181893,
+      "sha256": "12417a66126e1be1593ffe34125009e30f8aead0e103c41903105b5a6494f873"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Mensagens.png",
+      "bytes": 113524,
+      "sha256": "5a31d1c4897f72a16ddfee2a8ae26ac002ca30d68d2dd186ab4de30dbac25f4f"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Notificacoes-por-Carona.png",
+      "bytes": 137014,
+      "sha256": "a6e4b060ba335992e9a0431178a210468a2a265a120f591f8bb4c2836dbc25b9"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Onboarding-Perfil.png",
+      "bytes": 109746,
+      "sha256": "405967ae79018ed9a3442c4fa373480c81e383bd57400a4246f8ffab40595dc9"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Onboarding-Verificacao.png",
+      "bytes": 108098,
+      "sha256": "8aefef265a7d232518faf008bd9f6e10186ea4a8a5836b6e1ab097134612d3c4"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Pagamentos-Detalhes.png",
+      "bytes": 207237,
+      "sha256": "5877aac08bfc90ec406b33e33b1e124ca6abb4fff501b9d77154f54b87876bee"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Pagamentos-Motorista.png",
+      "bytes": 105386,
+      "sha256": "443fc7467fa21a5bc1723aea1d7776f2721cc1a8d5a8d9825654033498c78978"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Pagamentos-Passageiro.png",
+      "bytes": 95541,
+      "sha256": "c7362f8ad7fdb8a90593daf4cf4cfef071ab70cd63669d4112799cac00e826cd"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Pix-QR-Code.png",
+      "bytes": 37713,
+      "sha256": "4b262f97f1fe5399ecb29c0f9846d5f45cc6ff7da59ef9769c3dfd800c62ac13"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Roteiro-Demonstracao.png",
+      "bytes": 235770,
+      "sha256": "b49099e9dab649b1f35904e95b0f97b55ca9a58f1fbc15636f1f8a7a0f4724bb"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Simulacao-da-Rota.png",
+      "bytes": 79906,
+      "sha256": "e5bc1aa197a7435a1b44a08990f8bc5ef6a2cc71afd0db77813302b693a60a57"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Tendencias-Financeiras.png",
+      "bytes": 180402,
+      "sha256": "7afdc8a3680382480eedd0aeaf452dacc19f3fa8fa5e07db20edbd5b83f1df14"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Viabilidade-no-Pedido.png",
+      "bytes": 33267,
+      "sha256": "32db5af99a162ea26aa0592cf13b9c799252791ee98cfbfd70ef9c131262a315"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Viagem-Avaliacao.png",
+      "bytes": 101430,
+      "sha256": "348ce4e98025c9376d1f0cd1432867fc7a6ace6e6e435f4d8850c222adb723cf"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Viagem-Embarques.png",
+      "bytes": 50232,
+      "sha256": "37c75f462761eb0cbe6396db526133546c8b80a713a645cb381345df0f17306c"
+    },
+    {
+      "arquivo": "materiais-de-apoio/telas/CarCesar-Viagem-Pagamento.png",
+      "bytes": 50379,
+      "sha256": "928e08dcdc7c0d6cabf4bd58656e5777d0a2f74d6a400d9df8ad426d02b74c1f"
+    }
+  ]
+}

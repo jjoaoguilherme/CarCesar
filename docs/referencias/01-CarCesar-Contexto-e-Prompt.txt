@@ -1,0 +1,313 @@
+CARCESAR
+Contexto do projeto e instruções para concluir o sistema
+Versão de passagem de contexto de 21 de novembro de 2026
+
+1 OBJETIVO E AUTORIZAÇÃO PARA O NOVO CHAT
+
+Conclua o CarCesar como um produto acadêmico final funcional. O sistema é uma plataforma de caronas para estudantes da CESAR School. O frontend existente simula telas e fluxos, mas a entrega solicitada agora exige backend, banco persistente, autenticação, autorização, comunicação entre contas reais e integração das telas com as operações do servidor.
+
+Leia este documento inteiro e examine o código antes de implementar. Não pare na elaboração de um plano. Execute as mudanças, integre os módulos, teste e entregue instruções reproduzíveis de execução. A entrega deve funcionar de ponta a ponta no escopo descrito, sem exigir uma infraestrutura de produto comercial.
+
+O usuário delegou as decisões técnicas e de simplificação compatíveis com um projeto acadêmico. Resolva detalhes de baixo impacto autonomamente. Pergunte somente se faltar informação indispensável que não esteja nos anexos, uma credencial externa necessária ou autorização para uma ação externa não abrangida pelo trabalho. Não peça novamente as decisões já registradas aqui.
+
+O integrante 5 permanecerá sem funcionalidades por enquanto. Não invente funcionalidades para preencher a divisão e não bloqueie o desenvolvimento por isso. Não publique, envie mensagens a terceiros, faça pagamentos ou contrate serviços em nome do usuário sem autorização específica. Desenvolver e executar testes locais está dentro da tarefa.
+
+Preserve o frontend aprovado. Não recomece o design, não transforme o trabalho em outra rodada de prototipação e não exija aprovação individual para cada tela. Pode adaptar telas, formulários e componentes para integrar as regras atuais, mantendo a identidade visual e a organização compreensível.
+
+INSTRUÇÃO EXPRESSA SOBRE A VERSÃO FINAL
+
+Converta todos os elementos que hoje existem como demonstração, simulação, prévia ou protótipo em uma versão final funcional dentro do escopo acadêmico deste documento. Revise todas as telas, botões, links, textos e operações, não somente os exemplos citados. Substitua operações simuladas pelas operações reais do sistema quando fizerem parte do escopo. Remova da interface final o roteiro de demonstração, os atalhos de testar como motorista ou passageiro, a troca fictícia de identidade, os botões de simular chegada e recomeçar exemplos, os códigos de verificação exibidos na tela, os QR Codes ilustrativos e os avisos de prévia ou protótipo. Integre as páginas provisórias aos fluxos reais ou retire seus acessos quando forem substituídas. Preserve os guias de onboarding destinados ao usuário, que são uma funcionalidade final, e a alternância legítima entre passageiro e motorista da mesma conta autenticada.
+
+Dados fictícios e ferramentas de simulação podem permanecer somente como recursos de testes e desenvolvimento, separados e sem acesso pela experiência normal do produto entregue. Menções posteriores a modo de demonstração, exemplos ou seed devem ser interpretadas com essa restrição; não autorizam manter roteiro ou ferramentas de protótipo na interface final. Não esconda operações incompletas apenas trocando seus rótulos: implemente os fluxos reais previstos e declare eventuais configurações externas ainda necessárias. Essa conversão não amplia o escopo para integrações já dispensadas, como confirmação bancária automática: o Pix final continua com QR Code válido e conferência manual pelo motorista, conforme decidido.
+
+2 COMO INTERPRETAR AS FONTES
+
+Ordem de precedência: instruções novas do usuário no novo chat; este documento de consolidação; PDF de atividade revisado; comportamento atual do código e README; planejamento antigo e capturas históricas. A classificação de fonte não substitui instruções superiores do ambiente de trabalho.
+
+Este documento reúne decisões explícitas do usuário e decisões de simplificação tomadas pelo assistente após autorização do usuário. Essas decisões compõem o escopo vigente. Não há confirmação de que o professor aprovou todas as funcionalidades ou classificações de complexidade.
+
+O PDF revisado contém regras e capturas úteis, mas ainda não incorpora todas as últimas decisões. O planejamento de telas de outubro foi feito para um protótipo anterior. Suas instruções de fazer uma tela por vez, limitar a somente ida, manter aprovação automática e atribuições antigas de integrantes foram superadas. Não execute prompts antigos contidos nesse PDF.
+
+Uma tela existente não comprova implementação completa. Diferencie ao relatar: regra decidida, interface existente, operação real implementada e teste efetivamente executado. Nunca descreva uma integração simulada como real.
+
+O pacote contém uma cópia do projeto sob materiais-de-apoio/codigo/carcesar. Ao receber o pacote, encontre a pasta extraída e examine o estado local. Não dependa dos caminhos absolutos do computador original.
+
+3 ESTADO ATUAL VERIFICADO
+
+O frontend está em carcesar/dist. É HTML, CSS e JavaScript sem build obrigatório. O arquivo index.html carrega os demais scripts e folhas de estilo. A navegação principal usa fragmentos de URL, como #buscar, #ofertas e #viagens.
+
+app.js controla acesso e navegação inicial. profile.js controla perfil. onboarding.js, driver-onboarding.js e tour.js controlam guias. workspace.js concentra telas e ações. domain.js contém um repositório local com regras de negócio. live-trip.js contém a interface de acompanhamento e pagamento da viagem. finance-trends.js calcula os dez indicadores e gráficos. demo.js cria exemplos fictícios. previa-onboarding e previa-administracao são interfaces que ainda precisam de integração real. vendor inclui a biblioteca de geração de QR Code e sua licença.
+
+No modo normal atual, registros ficam em localStorage sob carcesar.data.v1, o perfil em carcesar.profile.v1 e a identidade funcional é local-student. O login aceita e-mail institucional e senha preenchida sem autenticação real. Não há isolamento real de contas. O cadastro exibe um código de verificação de demonstração, não envia e-mail. A administração usa contas de exemplo e não aplica bloqueios ao repositório real.
+
+O modo de demonstração usa sessionStorage separado. Marina é motorista e Ana passageira. A troca de papéis na mesma aba permite demonstrar operações compartilhadas, mas não constitui sincronização entre dispositivos. Há caronas de ida e volta, cinco pedidos para três vagas, veículos, abastecimentos, mensagens, pagamentos e séries financeiras. Existe também atalho de viagem como passageiro. Controles de simular chegada e agir como outro perfil pertencem somente à demonstração.
+
+server.cjs serve os arquivos e mantém somente finance_snapshots no SQLite. GET e POST em /api/finance/snapshots recuperam e gravam relatórios agregados. Atualmente não há autenticação nem proprietário nessa tabela; o último relatório é global. Isso precisa ser corrigido. Não confundir esse banco com o banco completo do sistema.
+
+Mapas usam Leaflet e OpenStreetMap; rotas usam o adaptador OSRM. Pontos são marcados manualmente ou informados por coordenadas. Não existe geocodificação de endereços. No modo de demonstração os trajetos são ilustrativos. Não há GPS ou trânsito em tempo real.
+
+O Pix normal monta um código com chave do motorista, nome, cidade, valor e referência. A demonstração gera código ilustrativo sem pagamento. A confirmação atual é manual pelo motorista, não bancária. O código atual aceita somente chave Pix aleatória no formato UUID; manter essa limitação é suficiente para a entrega e deve estar clara no cadastro do recebedor.
+
+Há testes em domain.test.cjs e screens.test.cjs. São referência do comportamento anterior, não prova de funcionamento do backend novo. Alguns testes validam funcionalidades agora removidas, como aprovação automática, ou estados antigos. Atualize-os para a especificação vigente; não preserve comportamento superado somente para manter um teste verde.
+
+4 PRODUTO E EXPERIÊNCIA
+
+A entrada é login e cadastro, sem necessidade de landing page pública. Após autenticação o estudante escolhe Pegar carona ou Dar carona. A mesma identidade participa das duas áreas. Os guias são por área, podem ser pulados e reabertos. A conclusão ou dispensa deve acompanhar a conta, sem ser confundida com a identidade local de demonstração.
+
+Manter a identidade clara aprovada: laranja, creme ou branco e carvão, textos em português, cartões e formulários legíveis, responsividade para desktop e celular. O tema escuro não é a referência final. Não criar dashboard separado para passageiro nem tela exclusiva de viabilidade ou mapa.
+
+Listas devem ter exemplos suficientes no modo de demonstração para evidenciar vários itens. Blocos de detalhes devem começar compactos e expandir ao clicar, evitando ocupar toda a lista. Recebimentos e conferência de pagamentos ficam na mesma área. O menu ativo deve corresponder à tela aberta; a tela de viagem não deve indicar erroneamente Minhas ofertas como a seção selecionada quando houver menu Viagens.
+
+Incluir estados de carregamento, lista vazia, erro compreensível, sucesso, validação e confirmação de ação destrutiva. Manter dados de formulário em erros recuperáveis. Não colocar detalhes técnicos de implementação no fluxo normal do aluno. Limitações e configurações ficam na documentação; simulações precisam estar identificadas no modo de demonstração.
+
+5 CONTAS E PERMISSÕES
+
+Cadastro exige nome e sobrenome, matrícula ou identificação acadêmica, telefone com DDD, e-mail no domínio exato @cesar.school e senha. Normalizar e-mail em minúsculas, removendo espaços externos; impedir duplicidade pelo e-mail. A matrícula é informação obrigatória, sem exigir consulta a uma base acadêmica ou prova documental. Não assumir integração oficial com a instituição.
+
+Confirmar o e-mail antes de permitir publicação ou solicitação. Depois completar o perfil. Uma conta incompleta pode acessar somente as etapas necessárias para completar o acesso, além de sair. Implementar verificação de uso único, expiração e reenvio com limites simples contra abuso. Os valores técnicos de validade e limite podem ser escolhidos e documentados pelo implementador.
+
+Login real deve validar credenciais no servidor e criar sessão. Senhas devem ser protegidas por função apropriada de derivação com salt; nunca texto puro ou criptografia reversível. Usar identificador imutável de usuário. Não receber o dono da operação como informação confiável do navegador.
+
+Recuperação de senha por link de uso único enviado ao e-mail. Completar abertura do link, validação, nova senha e retorno ao login. A resposta inicial não deve revelar se um e-mail existe. Invalidar sessões conforme política técnica documentada após redefinição. Não precisamos de recuperação especial para quem perdeu o acesso ao próprio e-mail.
+
+O e-mail não será editável pelo perfil nesta entrega. Nome, matrícula e telefone poderão ser atualizados. Não exigir exclusão definitiva de conta, troca especial de titularidade ou login social.
+
+Administrador é conta previamente configurada pela equipe, por seed ou comando documentado. Não existe autocadastro de administrador. Administrador lista, busca, filtra, bloqueia e reativa contas. Registrar autor, horário e motivo das ações relevantes. Não pode ler conversas ou acessar dados financeiros de todos por padrão só porque é administrador; conceder apenas as operações definidas de administração.
+
+Bloqueio impede novas publicações, solicitações e atividades normais. Se a conta participa de viagem em curso ou precisa resolver pagamento, permitir somente operações necessárias para concluir essa participação, consultar a cobrança e sair. Reativar não confirma automaticamente e-mail pendente. Autorização deve ser aplicada em todos os endpoints, não apenas escondendo botões.
+
+Motorista pode gerenciar somente suas ofertas, veículos e abastecimentos; ver pedidos de suas ofertas; registrar embarques; cobrar e conferir seus recebimentos. Passageiro pode gerenciar somente seus pedidos, pagamentos e avaliações próprias. Conversa é acessível somente aos dois participantes vinculados. Relatórios são privados ao proprietário.
+
+6 PUBLICAÇÃO E GESTÃO DAS CARONAS
+
+Ida e volta são ofertas independentes, com vagas, preços, horários e solicitações próprios. Na ida, motorista informa saída e campus de destino. Na volta, informa campus, ponto comum de encontro e destino final. Passageiro informa embarque na ida e desembarque na volta. Os campi existentes na interface são TiraDentes, Brum e Apolo. Preservar essas opções sem inventar coordenadas institucionais.
+
+Publicação exige veículo ativo do motorista, origem, campus, destino quando necessário, data e horário futuros, quantidade inteira de vagas dentro da capacidade e preço positivo em reais. Vagas não incluem motorista. Dinheiro deve ser armazenado em centavos inteiros. O preço é individual e por trecho.
+
+Manter somente aprovação manual nesta entrega. Remover a opção automática e seus caminhos antigos. O algoritmo recomenda, mas nunca aceita passageiros por conta própria.
+
+Fluxo principal do motorista: cadastrar veículo se necessário; preencher etapas de trajeto e condições; revisar; publicar; gerenciar pedidos; selecionar grupo provisório; aceitar definitivamente; fechar solicitações; iniciar viagem; registrar embarques; encerrar percurso; resolver pagamentos; consultar resultados e avaliações.
+
+Fluxo principal do passageiro: buscar por campus, data, sentido e ponto desejado; abrir oferta; conferir condições; solicitar vaga; acompanhar pendência e eventual alteração de preço; receber confirmação; trocar mensagens; acompanhar embarque e viagem; pagar ou pedir adiamento; avaliar opcionalmente; voltar ao site.
+
+Impedir pedido do motorista na própria oferta. Impedir mais de um pedido ativo do mesmo passageiro na mesma oferta. Pendência não reserva vaga; seleção provisória também não. Permitir mais pedidos pendentes que vagas enquanto houver oferta disponível para solicitar. Oferta lotada sai da busca disponível, mas pendentes já existentes permanecem até recusa, desistência ou encerramento.
+
+Aceitar definitivamente confirma o grupo selecionado em uma transação: revalidar estado da oferta e dos pedidos, vagas e versões de preço; confirmar todos ou nenhum; registrar ordem, preços e notificações. Desistência concorrente não pode resultar em passageiro aceito indevidamente. Não aceitar preço alterado que o passageiro ainda não confirmou.
+
+Fechar solicitações encerra pendentes e mantém aceitos. Exigir remover ou confirmar a seleção provisória antes de fechar. Reabrir antes da partida somente se houver vagas e o horário ainda permitir novos pedidos. Não reativar automaticamente pedidos já encerrados. Desistência ou cancelamento de participação confirmada antes da partida libera a vaga e invalida o cálculo de rota afetado.
+
+Com passageiros aceitos, impedir mudança de sentido, origem, destino, data, horário e veículo que altere unilateralmente a combinação confirmada. Para essa mudança, cancelar e publicar nova oferta. O preço aceito permanece fixo. Preservar a identificação do veículo e parâmetros relevantes utilizados na viagem mesmo depois de futuras edições cadastrais.
+
+Motorista e passageiro podem cancelar sua participação antes de iniciar, sem multa. Motorista pode cancelar a oferta inteira, avisando os afetados. Motorista pode cancelar a participação de passageiro indisponível antes de iniciar, com registro e aviso. Não há cancelamento comum depois da partida; usar o encerramento excepcional da seção de viagem.
+
+Quando o horário passa, a oferta deixa de receber novos pedidos e pendentes são encerrados. Aceitos permanecem, permitindo partida atrasada. A atualização pode ser feita ao consultar ou processar a oferta, sem serviço agendado obrigatório. Não permitir partida anterior ao horário anunciado; esse limite é uma validação técnica coerente com o compromisso informado.
+
+Não implementar detecção completa de sobreposição de reservas futuras. Não permitir duas viagens em andamento para a mesma pessoa, incluindo atuar como motorista em uma e passageiro em outra. Verificar isso de forma consistente antes de iniciar. Um passageiro ainda preso no encerramento de outra viagem também deve resolver essa participação antes de entrar em outra. Não exigir cálculo sofisticado de janela de horários.
+
+7 PLANEJAMENTO E VIABILIDADE
+
+Planejamento do passageiro ordena, não elimina ofertas pela distância. Ofertas elegíveis são abertas para solicitação, futuras, do campus, sentido e data procurados e com vagas. Na ida comparar o ponto de embarque com a saída do motorista; na volta comparar o desembarque desejado com o destino final do motorista. A proximidade inicial pode continuar usando distância geográfica em linha reta, como a interface atual, com descrição honesta. Sem localização, mostrar ao final, sem inventar distância.
+
+Planejamento do motorista: antes da seleção inicial usar proximidade à origem na ida e ao destino final na volta. Depois da primeira seleção, avaliar inserção de cada parada pendente na rota atual, preservando a ordem relativa já escolhida, e ordenar pelo menor acréscimo de quilômetros. Atualizar após inclusão, remoção ou desistência. Não afirmar otimização global perfeita ou considerar trânsito em tempo real.
+
+A seleção é provisória até Aceitar definitivamente. Mostrar os passageiros selecionados, sequência, distância e estimativa; permitir remover selecionados. Guardar a versão do cálculo para não aceitar estimativa desatualizada. Confirmados continuam protegidos quando o grupo for ampliado.
+
+Localização é marcada manualmente no mapa. Endereço textual é obrigatório; coordenadas são necessárias para calcular. Não incluir geocodificação obrigatória. Sem os pontos ou com falha do serviço, permitir gestão manual e confirmação, identificando recomendação e viabilidade como indisponíveis. Não publicar números fictícios. Erro de rota não pode apagar seleção ou bloquear pagamento.
+
+Viabilidade aparece junto aos pedidos e composição da rota. Somar receita dos confirmados e selecionados, descontar combustível previsto e mostrar distância, custo e resultado. Usar consumo em km/L, distância em km e referência de preço por litro. Para o candidato seguinte considerar o custo da rota com a parada adicional. O menor preço sugerido é o custo projetado menos a receita do grupo já simulado, acrescido de um centavo para resultado positivo, com piso de um centavo. É apenas estimativa de combustível, sem manutenção, seguro, depreciação ou pedágio.
+
+Motorista informa referência de combustível; o último abastecimento do veículo pode sugerir o valor, permitindo alteração. Mudanças posteriores de abastecimento não reescrevem parâmetros preservados das viagens iniciadas.
+
+Alterar preço somente de pedido pendente, individualmente. Registrar versão, preço anterior e novo; avisar passageiro; retirar concordância anterior e impedir confirmação definitiva até ele aceitar o valor atualizado. Passageiro pode concordar ou desistir. Não há prazo separado: acompanha o encerramento da oferta. Se mudar novamente, exigir nova concordância. Passageiro já aceito nunca tem preço alterado.
+
+8 VIAGEM EM ANDAMENTO E ENCERRAMENTO
+
+Disponibilizar Viagens para motorista e passageiro com os percursos pertinentes. A partida é ação manual do motorista após fechar solicitações, respeitando o horário e a verificação de participantes ocupados. Ao iniciar, preservar rota prevista, sequência, veículo, consumo e referência de combustível disponíveis.
+
+Separar estado operacional do percurso e estado financeiro de cada participação. A interface deve distinguir Em andamento, Percurso encerrado e Encerrada. Encerrar o percurso não é sinônimo de quitar todas as cobranças. Não usar a oferta Concluída como único controle para todas as situações sem distinguir esses estados.
+
+Motorista fica restrito à tela da viagem desde a partida. Passageiro fica restrito após embarque confirmado pelo motorista. Antes disso pode usar o site. Na volta todos embarcam no ponto comum do campus; os pontos individuais representam desembarques. Não mostrar o desembarque como se fosse um embarque em endereço diferente.
+
+O motorista registra Embarcou ou Não embarcou para cada passageiro, seguindo a sequência; é necessário registrar o atual antes de avançar. Permitir corrigir registros enquanto o percurso estiver em andamento, preservando horário e autor da correção. Atualizar o acesso do passageiro quando a presença muda. Depois de encerrar, presença fica fixa no fluxo normal.
+
+Ausentes não geram cobrança e não ficam presos à viagem. Não precisam avaliar. Não há cobrança de ausência ou multa. Mensagens dos participantes ficam disponíveis dentro da tela de viagem, sem abrir a navegação geral. Sair da conta deve continuar possível; sair ou usar outra aba não libera a obrigação. Ao autenticar novamente ou recarregar, recuperar estado do servidor e retornar à participação restrita.
+
+Depois de registrar todos os embarques e chegar, o motorista informa distância realizada positiva e encerra o percurso. Para cada presente, abrir pagamento pelo preço confirmado. Pix exibe QR e Copia e Cola; pagamento externo exibe informação e registro. A cobrança ocorre no encerramento do percurso pelo motorista; não incluir acompanhamento individual de cada desembarque nesta entrega.
+
+Cada passageiro escolhe Pagar agora ou Pedir para pagar depois. Pagamento informado permanece em análise até conferência. Motorista confirma ou recusa com motivo. Saldo total confirmado, adiamento autorizado ou dispensa total do saldo liberam aquele passageiro. Pagamento parcial não libera se ainda houver saldo sem adiamento ou dispensa. Motorista é liberado somente quando todos os presentes estiverem resolvidos por um desses meios.
+
+Motorista pode aceitar ou recusar adiamento. Recusa mantém a cobrança e restrição; passageiro pode pagar, e motorista pode autorizar posteriormente ou dispensar saldo. Não liberar automaticamente só pelo passageiro clicar em pagar depois. Avisar as decisões. Passageiro liberado não precisa esperar a resolução dos demais.
+
+Oferecer avaliação opcional nessa mesma tela após resolver a participação. Não exigir avaliação para liberar ninguém. Motorista pode avaliar presentes individualmente. Avaliação também deve poder ser acessada depois pelos detalhes da participação, sem recriar módulo de calendário.
+
+Encerramento excepcional: permitir ao motorista interromper a viagem em andamento, informando motivo e confirmando a consequência. Não gerar cobrança, liberar todos, registrar o encerramento excepcional e avisar participantes. Não contar como viagem normalmente realizada nos indicadores financeiros; não permitir avaliação como viagem concluída normal. A disponibilidade dessa saída é intencional para o escopo acadêmico. Não implementar cobrança proporcional ou análise de suporte.
+
+Não precisamos de central de ajuda, moderação de disputa, liberação administrativa sofisticada ou travamento de acesso ao dispositivo. A restrição é do uso das funcionalidades da plataforma e deve ser validada no servidor, com exceções explícitas para viagem, mensagens correspondentes, pagamentos necessários e logout. Falhas recuperáveis devem permitir tentar novamente sem duplicar efeitos. Não prometer resolução institucional quando um participante não coopera; o produto acadêmico não possui atendimento de disputas.
+
+9 PAGAMENTOS RECEBIMENTOS E AJUSTES
+
+O motorista escolhe por oferta Pix por QR Code ou pagamento por fora. Para Pix, cadastrar chave aleatória válida, nome e cidade do recebedor. Manter a escolha visível ao passageiro. Antes da partida pode alterar a forma de pagamento, notificando os afetados; após a partida fica fixa. Não criar saldo interno, carteira, taxa da plataforma ou retenção de dinheiro.
+
+Pix vai diretamente ao motorista. Plataforma gera código válido do saldo; o passageiro autoriza pelo banco. Não simular confirmação bancária automática. QR de demonstração deve permanecer não pagável e identificado. Não exigir provedor bancário ou credenciais para esse modelo de Pix estático com conferência manual.
+
+Criar cobrança somente para presente no encerramento normal do percurso, com preço individual congelado no aceite definitivo. Envio do passageiro contém valor, data e referência textual. Permitir valores parciais, não superiores ao saldo. Estados do envio: em análise, confirmado ou recusado com motivo. No máximo um envio em análise por cobrança. Recusa permite corrigir por novo envio, preservando o anterior como histórico.
+
+Confirmação do motorista cria recebimento uma única vez, com revalidação de saldo em transação. Não confiar em valor, dono ou status do navegador. Registrar pagamentos recebidos externamente também é permitido na mesma área Recebimentos, assim como a importação CSV. Um recebimento ligado a envio confirmado não deve poder ser editado ou excluído silenciosamente como registro manual.
+
+Pagar depois exige autorização do motorista, mantém saldo e libera acesso. Sem juros, multa, vencimento automático, lembretes ou restrição de futuras caronas por dívida nesta entrega. Passageiro encontra em Meus pagamentos; motorista em Recebimentos. Continuar aceitando pagamento pelo fluxo normal depois da liberação.
+
+Motorista pode dispensar saldo restante mediante confirmação e motivo. Isso reduz obrigação a pagar e resolve a participação, mas não deve ser contabilizado como dinheiro recebido. Preservar valor original, valor dispensado e justificativa. Não aumentar cobrança aceita por ajuste unilateral.
+
+Pagamento duplicado, errado ou devolvido é tratado diretamente pelos envolvidos, sem transferência pelo sistema. Disponibilizar registro simples de ajuste ou devolução com valor e motivo, vinculado ao recebimento, sem apagar histórico nem produzir saldo incoerente. Se devolver por encerramento de obrigação, registrar também a dispensa correspondente quando aplicável; se estornar confirmação por erro, recompor o saldo. Uma participação já liberada não volta a prender o usuário por correção financeira posterior; a dívida remanescente continua consultável. Esses detalhes podem ser implementados de forma simples, sem criar atendimento ou disputa formal.
+
+Recebimentos e conferência de pagamentos são uma mesma seção, não duas abas principais separadas no menu. Filtrar por carona e pendência quando útil. Mostrar claramente cobrado, recebido, dispensado, devolvido e saldo, sem misturar transferência bancária com registro interno.
+
+10 FINANCEIRO E TENDÊNCIAS
+
+Manter dez indicadores: caronas realizadas, passageiros, ocupação, total cobrado, recebido, pendente, combustível estimado, resultado estimado, distância considerada e média de passageiros. Viagens canceladas ou interrompidas excepcionalmente não entram como realizadas normais. Presentes compõem passageiros e cobrança; vagas anunciadas formam a base de ocupação.
+
+Dashboard tem filtro por período, veículo e sentido. Tendências tem seleção de ano, todos os meses ou mês específico, além de veículo e sentido. Visão anual mostra meses lado a lado; visão de mês mostra dias. Cada métrica tem seu gráfico. Não remover seleção de mês por interpretar uma mensagem antiga como exclusão do filtro: ela existe no planejamento atual.
+
+Agrupar pela data de realização da viagem, mesmo se o recebimento ocorrer depois. Não construir um segundo regime de caixa. Resultado estimado é recebido líquido dos ajustes financeiros menos combustível estimado. Viabilidade prévia utiliza receita prevista, portanto não é a mesma métrica do resultado efetivamente recebido. Saldo dispensado não entra como recebido. Evitar apresentar lucro completo pois custos não incluem manutenção ou depreciação.
+
+Quando faltar dado de custo, identificar resultado incompleto, sem assumir custo zero. Preservar dados originais da partida e permitir correções documentadas de distância e parâmetros de custo de viagem encerrada. Dashboard atual recalcula com registros atuais. Relatório salvo preserva a fotografia com proprietário, filtros, totais e data. Abrir o último relatório do usuário não recalcula essa fotografia nem acessa relatório de outro motorista.
+
+Importar recebimentos em CSV com revisão antes de aplicar. Formato atual: UTF-8; cabeçalho cobranca;valor;data; valor em reais; data AAAA-MM-DD; no máximo 1 MB e 1000 linhas. Validar proprietário da cobrança, valor positivo, data não futura, duplicatas e soma acumulada de linhas contra saldo. Aplicar tudo ou nada. Exportar relatório respeitando os filtros; não pressupor que o relatório exportado, que tem mais colunas, é o mesmo arquivo de importação. A importação registra recebimentos, não executa Pix.
+
+11 VEÍCULOS ABASTECIMENTOS MENSAGENS E AVALIAÇÕES
+
+Veículos: cadastrar, listar, editar e remover logicamente. Campos atuais são modelo, cor, placa brasileira, capacidade sem motorista, combustível e consumo médio. Placa válida e única entre veículos ativos do mesmo dono, como documentado. Não exigir verificação documental de veículo ou CNH para o projeto. Capacidade inteira positiva; manter limite simples atual ou ajustar coerentemente às telas, sem transformar isso em escopo novo.
+
+Impedir remoção de veículo vinculado a oferta ativa e redução que invalide vagas anunciadas. Preservar dados usados em viagens anteriores. O mesmo veículo não deve contornar restrições de viagem em andamento. Não adicionar integração de trânsito ou órgão de veículos.
+
+Abastecimentos: registrar, listar, editar e excluir com veículo do dono, data não futura, litros e valor positivos. Preço por litro é total dividido por litros. Correções não reescrevem referências históricas já preservadas. Não exigir foto de nota, odômetro, estoque ou controle completo de tanque.
+
+Mensagens: conversa privada por solicitação aceita, entre motorista e passageiro daquela participação. Texto de até 600 caracteres, indicação de não lidas e marcação ao abrir. Escapar conteúdo para evitar execução de HTML. Permitir envio enquanto participação estiver ativa ou houver pagamento pendente, inclusive após encerramento do percurso. Acesso dentro da tela da viagem durante bloqueio. Depois de resolver e encerrar a participação, conservar somente consulta. Sem anexos, áudio, grupos ou acesso administrativo geral a conversas.
+
+Avaliações: somente participantes presentes de viagem encerrada normalmente; motorista avalia cada passageiro e passageiro avalia motorista. Nota inteira 1 a 5, comentário opcional até 300 caracteres, uma avaliação por autor e participação. Autor pode editar ou excluir posteriormente. Avaliado pode consultar as avaliações recebidas; não criar ranking público, reputação agregada obrigatória ou moderação de comentários. Expor avaliações recebidas de forma simples no perfil, preservando autoria e vínculo sem divulgar dados privados da carona a terceiros.
+
+12 NOTIFICAÇÕES
+
+Central principal abre em Não lidas. Abrir um aviso marca como lido; marcar manualmente também. Lidos permanecem em Todas. Filtrar por uma carona específica e por situação: em vigor, finalizadas e canceladas. Considerar percurso encerrado com pagamentos pendentes ainda em vigor para o acompanhamento financeiro; documentar a correspondência dos estados. Encerramento excepcional deve aparecer como cancelado ou interrompido, sem fingir conclusão normal.
+
+Eventos obrigatórios: nova solicitação; aceite; recusa; cancelamento ou desistência; alteração de preço; resposta ao novo preço; início e encerramento de percurso; pagamento informado, confirmado ou recusado; pedido de adiamento e sua decisão; dispensa de saldo. Notificar somente envolvidos e encaminhar ao detalhe correto. Mensagens têm indicador próprio de não lidas; não é obrigatório duplicar toda mensagem na central.
+
+Remover a restrição atual de exibir apenas pending-request. Essa restrição era provisória e contradiz os demais fluxos. Avisos devem persistir no servidor e funcionar entre contas e dispositivos. Não exigir push, SMS, WhatsApp ou e-mail para esses eventos. E-mail fica reservado a verificação e recuperação.
+
+13 ESTADOS E DADOS PARA A IMPLEMENTAÇÃO
+
+O implementador pode escolher nomes de tabelas e campos. Abaixo estão os conceitos e invariantes; não é exigência copiar o JSON local para uma tabela única.
+
+Usuários e acesso: identificador imutável, e-mail normalizado único, senha protegida, nome, matrícula, telefone, situação, verificação e função administrativa. Sessões e tokens com validade e revogação. Progresso dos guias por usuário e área. Histórico simples de ações administrativas.
+
+Veículos e abastecimentos: proprietário, atributos e remoção lógica do veículo; lançamentos com data, litros e valor. Não perder referência de viagens quando cadastro muda.
+
+Ofertas: motorista, veículo, snapshot de veículo, sentido, campus, origem e destino com texto e pontos, data e hora, vagas, preço anunciado, pagamento, referência de combustível e situação. Manter estado de receber pedidos separado do estado de realização quando necessário.
+
+Solicitações: oferta e passageiro, ponto individual e tipo de parada, situação, preço individual, versão e concordância de preço, ordem na rota, embarque, presença, horários e situação de liberação. Estados conceituais incluem pendente, aceito, recusado, cancelado e encerrado sem aceite. Concordância de preço pode ser campo separado, evitando criar complexidade desnecessária.
+
+Seleção e rota: composição provisória, ordem, versão, pontos, geometria, distância, duração e horário de cálculo; snapshot no início. O implementador pode manter seleção temporária no cliente, desde que trate concorrência e não confunda com reserva; decisão técnica deve ser registrada.
+
+Viagem: início, encerramento de percurso, distância efetiva e interrupção com motivo; situação financeira global derivada das participações. Não duplicar cobrança ao repetir comando de encerrar.
+
+Financeiro: cobrança por participação, preço original, saldo dispensado, envios em análise, recebimentos, ajustes e devoluções, pedido e decisão de adiamento, autores e horários. Guardar dinheiro em centavos e não permitir saldos negativos indevidos. Relatórios salvos têm dono, filtros, totais e data.
+
+Comunicação: mensagens por participação, remetente, destinatário, texto, horário e leitura; notificações por destinatário com evento, carona e leitura; avaliações por autor e participação.
+
+Usar chaves estrangeiras, restrições de unicidade e transações conforme necessário. Impedir pedidos ativos duplicados, avaliações duplicadas, duas confirmações do mesmo envio e vendas acima das vagas. Guardar horários de eventos de forma consistente e interpretar a data da carona no horário local de Recife. Validar datas, quantidades e limites no servidor, não apenas no HTML.
+
+As regras de matrícula única global, placa única entre todos os alunos e vínculo acadêmico por base oficial não foram exigidas. Não adicionar integrações para isso. Não migrar automaticamente dados do localStorage para uma conta real sem validar propriedade; pode iniciar banco real vazio e usar seed separado de demonstração.
+
+14 ARQUITETURA E INTEGRAÇÕES
+
+Base escolhida: Node.js no backend, SQLite no banco e frontend atual em HTML, CSS e JavaScript. Aproveitar o servidor existente onde fizer sentido. Usar versão compatível com node:sqlite ou documentar uma alternativa de driver caso necessária. Não usar caminhos locais do autor como requisito de instalação. Adicionar manifesto de dependências e comandos reproduzíveis se necessário.
+
+Preferir frontend e API na mesma origem para simplificar cookies e configuração. Sessão controlada no servidor, cookie com configurações adequadas ao ambiente, proteção das operações de escrita e limites simples de tentativas. Não colocar credenciais ou tokens duradouros no código frontend. Não permitir atribuição arbitrária de propriedades como owner, role, paid ou status pelo cliente.
+
+REST ou rotas equivalentes podem ser escolhidas pela equipe. Cobrir autenticação e recuperação, perfil e guias, administração, veículos, abastecimentos, busca e ofertas, solicitações, preço e concordância, seleção e aceite, viagem e embarque, pagamentos e adiamento, ajustes e dispensa, mensagens, notificações, avaliações, financeiro, CSV e relatórios. Não exigir um nome específico de endpoint além de manter compatibilidade útil quando apropriado.
+
+Atualização entre usuários pode ser feita por consultas periódicas ao servidor. Não exigir WebSocket. Na viagem, sincronizar embarques, bloqueio, chegada, análise de pagamento e liberação sem precisar trocar a identidade no mesmo navegador. Rever estado ao recuperar conexão, foco ou sessão. Pausar ou reduzir consultas fora da tela, tratar erros e evitar duplicar efeitos no reenvio.
+
+Mapas e rotas mantêm Leaflet, OpenStreetMap e adaptador OSRM para a entrega acadêmica, com falha tratada e seleção manual de pontos. Preservar licença da biblioteca de QR e atribuições do mapa. Não depender do serviço de rotas para autenticar, cobrar, concluir excepcionalmente ou liberar usuários.
+
+E-mail real requer serviço configurado. Implementar adaptador com variáveis de ambiente e documentação, sem inventar credenciais. Permitir transporte local de desenvolvimento ou caixa de teste para validar o fluxo, explicitamente identificado fora da experiência final. Se o ambiente não permitir entrega externa, concluir o código e os testes possíveis e declarar exatamente a configuração pendente; não afirmar que e-mails foram entregues.
+
+Pix estático não exige integração de banco para a confirmação manual escolhida. Não adicionar intermediador, credenciais de PSP ou webhook obrigatório. Toda verificação financeira automática seria mudança futura de escopo.
+
+Manter arquivos de ambiente de exemplo sem segredos, procedimento de criação do banco, migrations ou versão de esquema, seed opcional e instrução simples de cópia de segurança. Não exigir Docker, microsserviços, Redis, fila externa ou nuvem para uma entrega local acadêmica. Não usar armazenamento do navegador como fonte de verdade dos registros reais.
+
+15 DIFERENÇAS OBRIGATÓRIAS EM RELAÇÃO AO CÓDIGO COPIADO
+
+Substituir identidade local-student, login permissivo e perfil local por contas e sessões reais. Integrar verificação, recuperação e administração. Retirar ações que permitem a um passageiro se passar pelo motorista fora da demonstração.
+
+Remover aprovação automática. Acrescentar concordância de preço atualizado antes de aceite definitivo. Atualizar encerramento de ofertas vencidas e proteção de concorrência.
+
+Separar término de percurso e resolução financeira. Adicionar correção de embarque durante a viagem, mensagens na tela restrita, encerramento excepcional, dispensa de saldo e registros simples de ajuste. Retomar restrição pelo servidor, sem depender de hash ou de esconder menu.
+
+Unificar notificações reais dos eventos escolhidos. Integrar conversas e avaliações recebidas. Privacidade deve valer nas respostas da API, não apenas no HTML que oculta informações. Evitar que um usuário consulte IDs de outra participação, arquivo ou relatório.
+
+Relatórios precisam de proprietário e cálculo obtido dos registros reais autorizados. O servidor atual aceita totais enviados pelo cliente: na entrega final o servidor deve validar a origem e calcular ou conferir os indicadores com seus próprios dados. Não permitir que o usuário envie um lucro arbitrário como se fosse oficial.
+
+Histórico e calendário foram retirados do escopo por decisão do usuário. Não restaurar como funcionalidade nova. Remover atalhos que prometam o módulo fora do escopo ou adaptá-los para acesso simples a participações anteriores, avaliações e pagamentos. A existência de dados passados não exige um calendário.
+
+As páginas de prévia de administração e onboarding precisam virar fluxos integrados ou ser substituídas pelos componentes equivalentes, sem ficar como ilha de demonstração acessível como se fosse sistema real. Não duplicar interfaces sem necessidade.
+
+16 DISTRIBUIÇÃO ACADÊMICA VIGENTE
+
+Integrante 1: Gestão de caronas, alta; Dashboard financeiro e tendências, alta.
+
+Integrante 2: Pagamentos e gerenciamento de recebimentos, média; Onboarding, perfil e administração de usuários, baixa; Avaliação de caronas, baixa.
+
+Integrante 3: Planejamento de caronas para passageiro e motorista, média; Viabilidade de rota, baixa; Veículos, baixa.
+
+Integrante 4: Mensagens, média; Notificações, baixa; Abastecimentos, baixa.
+
+Integrante 5: sem definição por decisão atual do usuário. Não preencher nem perguntar como condição para começar.
+
+Funcionalidades separadas por vírgulas ou ponto e vírgula são distintas. Planejamento foi separado de gestão; passageiro e motorista ficam juntos em uma funcionalidade média. Avaliação substituiu planejamento de combustível. Pagamento e recebimentos formam uma funcionalidade média única. Complexidades são a proposta acadêmica vigente, não garantia de esforço técnico nem aprovação confirmada do professor. Regras individuais podem envolver complexidade diferente.
+
+17 CRITÉRIOS DE ACEITAÇÃO E TESTES
+
+A entrega só está funcional se duas contas independentes, em sessões separadas, puderem percorrer os fluxos principais com dados persistidos. Trocar o perfil de demonstração na mesma aba não comprova integração real. Não fazer pagamentos bancários reais nos testes sem autorização.
+
+Validar cadastro institucional, e-mail duplicado, código inválido ou expirado, confirmação, login incorreto, logout, recuperação e restrição por conta incompleta. Demonstrar isolamento de perfis e aplicação do bloqueio administrativo sem impedir o encerramento de participação existente.
+
+Validar publicação de ida e volta, capacidade, ausência de veículo, preço inválido, horário passado, cancelamento e edição restrita. Validar solicitação própria proibida, duplicidade ativa, pendência sem reserva, seleção sem confirmação e confirmação definitiva atômica. Exercitar concorrência pela última vaga.
+
+Validar ordenação com e sem pontos, rota indisponível, atualização após seleção e desistência, custo incompleto e preços congelados. Alterar preço pendente, exigir concordância do passageiro, impedir aceite com versão antiga e impedir alteração de confirmado.
+
+Validar fechar, iniciar no horário, proibir participante já ocupado, registrar embarques sequenciais, corrigir presença, bloquear navegação de quem embarcou, permitir mensagens correspondentes e recuperar viagem após recarregar ou autenticar novamente. Verificar que motorista não tem acesso a outros módulos via API durante restrição.
+
+Validar encerramento com cobrança somente de presentes, distância válida e repetição sem duplicar cobrança. Validar Pix não ilustrativo pelo formato e saldo sem transferir dinheiro, pagamento externo, envio parcial, recusa com motivo, reenvio, confirmação única e saldo insuficiente. Validação do QR não é comprovação de crédito bancário.
+
+Validar pagamento posterior recusado e autorizado, dispensa de saldo, liberação individual e liberação do motorista somente após todos. Confirmar que dívida adiada continua acessível e que ajuste posterior não prende novamente participante já liberado. Validar encerramento excepcional sem cobrança e com liberação.
+
+Validar conversa privada em duas sessões, não lidas e consulta após encerramento. Testar tentativa de acessar conversa de terceiro. Validar notificações de preço e pagamento para passageiro, filtros de carona, situação, abertura e leitura. Validar avaliação somente por presente, unicidade, edição, exclusão e consulta pelo avaliado.
+
+Validar veículos e abastecimentos preservando snapshots. Conferir dez métricas, filtros, mês e ano, custos ausentes, dispensa e devolução sem falsificar receita. Importar CSV válido e inválido em lote atômico, incluindo duplicatas e soma acima do saldo. Gravar e reabrir relatório privado; tentar acessar relatório alheio.
+
+Executar testes automatizados apropriados para domínio, API, permissões e concorrência. Fazer verificação funcional no navegador dos principais fluxos e responsividade. Distinguir claramente testes feitos, resultados, limitações e integrações não verificadas. Não usar apenas teste de renderização ou busca por textos como prova de operação real.
+
+Usar banco temporário nos testes e não alterar banco de uso do usuário. Os dois arquivos de teste existentes podem ser executados com node --test domain.test.cjs screens.test.cjs a partir da pasta carcesar; deverão ser atualizados conforme necessário. O servidor atual pode ser iniciado com node server.cjs dessa pasta, na porta 4174. Esses comandos descrevem a base copiada, não uma instalação final já concluída. Abrir HTML sozinho serve à prévia, não substitui backend.
+
+18 EXECUÇÃO E ENTREGA ESPERADAS DO NOVO CHAT
+
+Primeiro inspecione os anexos e o código, confirme o estado real e crie uma sequência curta de trabalho. Depois implemente em etapas integradas sem interromper para aprovação rotineira. Preserve trabalho existente e não faça exclusões amplas. Simplifique a organização quando necessário para manter segurança e legibilidade, sem migração de framework por preferência pessoal.
+
+Entregue código completo, banco inicializável, migrações, exemplo de configuração, instruções de instalação e execução, criação de administrador, seed opcional de demonstração e comandos de teste. A demonstração deve incluir exemplos de todas as funcionalidades mantidas, múltiplas ofertas e um motorista com vários pedidos. Dados fictícios devem estar isolados e nunca habilitar impersonação na operação normal.
+
+As contas e credenciais demonstrativas finais devem ser documentadas e limitadas ao ambiente de teste. Não trate teste@cesar.school com qualquer senha como autenticação válida da entrega. Não inclua credenciais reais em repositório ou arquivos de documentação.
+
+Atualize a documentação funcional para refletir o resultado, inclusive o PDF de atividade quando houver ferramentas disponíveis, preservando a divisão acadêmica e integrante 5 sem definição. Não substitua capturas por interfaces que não existem nem indique integração real ainda não feita. Caso não consiga regenerar o PDF, entregue a especificação atualizada e declare essa limitação concreta.
+
+Ao terminar, informe o que funciona, como executar, como testar nos dois papéis, quais testes passaram e quais configurações externas ainda faltam. Não declare produto pronto se as telas ainda operarem somente sobre localStorage, se a API confiar na identidade enviada pelo navegador ou se a viagem só puder ser simulada em uma sessão única.
+
+Produto final neste contexto significa fluxo acadêmico completo, persistente e utilizável dentro das simplificações deste documento. Não significa estrutura comercial com atendimento, confirmação bancária automática, GPS, cobrança de dívida, integração institucional ou todos os cenários de produção. Não adicione esses requisitos para justificar interromper o desenvolvimento.
+
+19 MATERIAL INCLUÍDO E LIMITES DESTA PASSAGEM
+
+Este pacote foi criado para transferência de contexto, não para implementar o backend. Os arquivos originais foram copiados sem alterações de comportamento. A especificação mais recente está neste documento; as diferenças indicadas ainda precisam ser programadas pelo próximo chat.
+
+O diretório codigo contém a pasta carcesar com dist, server.cjs, README e testes. O diretório documentos contém o PDF revisado e, em historico, o enunciado original e o planejamento inicial. O diretório telas contém capturas atuais de referência. Inventário com hashes permite verificar integridade dos arquivos copiados.
+
+Não foram incluídos bancos de uso, segredos, arquivos de ambiente, histórico Git, pastas de ferramentas pessoais, compactações antigas ou logs. O pacote é independente dos caminhos do computador original. Faça as mudanças na cópia de trabalho extraída; não é preciso recuperar chats anteriores para saber o que implementar.

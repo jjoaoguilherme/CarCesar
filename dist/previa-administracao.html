@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração de usuários | CarCesar</title>
+  <link rel="stylesheet" href="previa-administracao.css">
+  <script src="previa-administracao.js" defer></script>
+</head>
+<body>
+  <header class="top"><a class="brand" href="index.html" aria-label="CarCesar"><span aria-hidden="true">C↗</span>carcesar<b>.</b></a><small>Prévia com dados de exemplo</small></header>
+  <main>
+    <aside class="side" aria-label="Área atual">
+      <p class="role">● ÁREA ADMINISTRATIVA</p>
+      <div class="nav-item" aria-current="page">Gestão de usuários</div>
+      <p class="side-note">Acompanhe a confirmação do e-mail institucional, o perfil e os primeiros passos de cada conta.</p>
+    </aside>
+    <div class="content">
+      <p class="eyebrow">CARCESAR / ONBOARDING</p>
+      <h1>Administração de usuários</h1>
+      <p class="subtitle">Acompanhe o acesso dos estudantes com e-mail @cesar.school.</p>
+      <section class="stats" aria-label="Resumo das contas">
+        <div><span>Total de contas</span><strong id="total">0</strong></div>
+        <div><span>Aguardando confirmação</span><strong id="pending">0</strong></div>
+        <div><span>Acesso bloqueado</span><strong id="blocked">0</strong></div>
+      </section>
+      <section class="panel" aria-labelledby="accounts-title">
+        <div class="panel-head">
+          <h2 id="accounts-title">Contas cadastradas</h2>
+          <div class="filters">
+            <label>Buscar conta<input type="search" id="query" placeholder="Nome ou e-mail"></label>
+            <label>Situação do acesso<select id="filter"><option value="">Todas</option><option>Ativo</option><option>E-mail pendente</option><option>Bloqueado</option></select></label>
+          </div>
+        </div>
+        <div id="accounts"></div>
+      </section>
+      <p id="announcement" class="announcement" role="status"></p>
+    </div>
+  </main>
+  <dialog id="account-dialog">
+    <form method="dialog">
+      <h2 id="dialog-title">Alterar acesso</h2>
+      <p id="dialog-info"></p>
+      <div class="actions"><button value="cancel">Voltar</button><button class="primary" value="confirm" id="confirm">Confirmar</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
