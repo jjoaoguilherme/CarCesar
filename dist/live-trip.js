@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  function render({repo,user,id,esc,money,date,button,link,form,input,demo,reviewButton}){
+  function render({repo,user,id,esc,money,date,button,link,form,input,demo,reviewButton,restrito=false}){
     const offer=repo.data.offers.find(o=>o.id===id);
     const passengers=offer?repo.confirmed(id):[];
     const driver=offer?.owner===user;
@@ -11,7 +11,7 @@
     const heading=`<div class="cc-live-banner"><span>${esc(phase)}</span>
       <h2>${esc(offer.origin)} → ${esc(offer.destination||offer.campus)}</h2>
       <p>${date(offer.date)} · ${esc(offer.time)} · ${esc(offer.driverName||'Motorista')}</p></div>`;
-    if(!offer.liveTrip){
+    if(!offer.liveTrip&&!(restrito&&offer.status==='Concluída')){
       return heading+(driver?`<p>O acompanhamento registra os embarques em sequência e mantém os participantes na viagem até resolver os pagamentos.</p>
         ${form('live-start',input('fuelPrice','Preço do litro (R$)',offer.fuelPrice||'','number','min="0.01" step="0.01"'),
           offer.status==='Em andamento'?'Ativar acompanhamento':'Iniciar viagem',offer.id)}`:'<p>Aguarde o motorista iniciar o acompanhamento da viagem.</p>');
@@ -54,7 +54,7 @@
           ${offer.paymentMode==='pix'?button('pix-payment','Pagar agora com Pix',r.id,'primary'):button('payment-report','Informar pagamento',r.id,'primary')}
           ${!released?button('live-pay-later','Pagar depois',r.id):''}</div>`:''}
         ${driver&&!report&&balance>0?button('receipt-form','Registrar pagamento recebido',r.id):''}
-        ${released?`<div class="cc-live-review"><h4>${driver?'Avaliar este passageiro':'Como foi sua carona?'}</h4>
+        ${released&&!restrito?`<div class="cc-live-review"><h4>${driver?'Avaliar este passageiro':'Como foi sua carona?'}</h4>
           <p>${driver?'Conte como foi viajar com este passageiro.':'Avalie o motorista e a experiência da viagem.'} A avaliação é opcional.</p>
           ${reviewButton(r)}</div>`:''}
         ${ownPayment&&!released&&offer.paymentMode==='pix'&&!report&&r.payLater!=='Aguardando'?
@@ -66,8 +66,8 @@
     return heading+`<p class="cc-callout">${pending?
       driver?`Aguardando resolver ${pending} pagamento(s). Confira os recebimentos ou autorize pagar depois.`:
         'A viagem terminou. Pague agora ou peça autorização ao motorista para pagar depois.':
-      'Viagem finalizada. Você já pode continuar usando o CarCesar.'}</p>`+
-      relevant.map(payment).join('')+(pending?'':link(driver?'ofertas':'minhas-caronas','Voltar ao site',true));
+      restrito?'Viagem finalizada. Consulte o saldo abaixo.':'Viagem finalizada. Você já pode continuar usando o CarCesar.'}</p>`+
+      relevant.filter(r=>!restrito||repo.charge(r)>repo.paid(r.id)).map(payment).join('')+(pending?'':link(driver?'ofertas':'minhas-caronas','Voltar ao site',true));
   }
   function qr(repo,user,id,demo,esc){
     try{

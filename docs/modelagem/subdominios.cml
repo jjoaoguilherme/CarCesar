@@ -18,11 +18,32 @@ BoundedContext Identidade implements AcessoAcademico {
             - IdentificadorEstudante identificador
             String emailInstitucional
             String matricula
+            String nome
+            String telefone
+            boolean administrador
+            boolean bloqueado
+            - List<ProgressoDeGuia> guias
             boolean emailConfirmado
             long versaoAcesso
         }
+        ValueObject ProgressoDeGuia {
+            String guia
+            int passo
+            String situacao
+        }
         ValueObject IdentificadorEstudante {
             String valor
+        }
+    }
+    Aggregate AuditoriaDeAcesso {
+        Entity DecisaoAdministrativa {
+            aggregateRoot
+            Long id
+            - IdentificadorEstudante autor
+            - IdentificadorEstudante contaAfetada
+            Date instante
+            boolean bloqueado
+            String motivo
         }
     }
     Aggregate Sessoes {

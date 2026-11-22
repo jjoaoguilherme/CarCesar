@@ -49,3 +49,7 @@ dialog::backdrop { background: #24251d66; }
   .nav-item, .side-note { display: none; }
   .filters { grid-template-columns: 1fr; }
 }
+
+[hidden] { display: none !important; }
+.account-history { margin-top: 10px; }
+#motivo { margin-bottom: 14px; }

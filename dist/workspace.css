@@ -246,3 +246,5 @@ body.cc-in-trip > header a { pointer-events: none; }
 .cc-live-review h4 { margin: 0 0 5px; }
 .cc-demo-controls { padding: 12px 16px; background: #f7f3e8; border: 1px dashed #baa987; border-radius: 10px; margin-bottom: 16px; }
 .cc-demo-controls p { margin: 5px 0; font-size: .85rem; }
+
+#workspace-page.cc-acesso-restrito {display:block; max-width:1100px; margin:auto;}

@@ -1,9 +1,5 @@
-// Independent browser-local preference; account synchronization belongs to the future API.
-const driverCompletionKey = 'carcesar.onboarding.driver.v2.'+window.carcesarConta.id;
 let driverStep = 0;
-let driverCompleted = false;
 let driverReview = false;
-try { driverCompleted = localStorage.getItem(driverCompletionKey) === 'complete'; } catch { /* In-memory fallback. */ }
 const driverSteps = [
   {label:'Cadastre seu veículo', title:'Seu carro. Novas\npossibilidades de conexão.', description:'Comece cadastrando modelo, placa, combustível, consumo médio e capacidade do veículo. Essas informações ajudam a organizar suas ofertas e estimar os custos do trajeto.', tip:'Ofereça apenas as vagas disponíveis para passageiros, respeitando a capacidade do veículo.', visual:'vehicle'},
   {label:'Publique sua carona', title:'Seu caminho pode\nser o de mais alguém.', description:'Escolha ida ou volta. Na ida, informe a origem e o campus de destino. Na volta, defina o encontro no campus e seu destino final. Depois, escolha horário, veículo, vagas e preço.', tip:'Publique cada trecho separadamente: ida e volta têm horários, vagas, preços e confirmações independentes.', visual:'publish'},
@@ -25,14 +21,14 @@ function openDriverOnboarding() {
   document.querySelector('#area-page').hidden = true;
   document.querySelector('#driver-onboarding').hidden = false;
   document.title = 'Boas-vindas, motorista — CarCesar';
-  driverStep = 0;
-  driverReview = false;
+  driverStep = guiaEncerrado('MOTORISTA') ? 0 : progressoGuias.MOTORISTA?.passo || 0;
+  driverReview = true;
   drawDriverLesson();
   window.scrollTo(0, 0);
 }
 function drawDriverLesson(focus = true) {
   const lesson = driverSteps[driverStep];
-  const finished = driverCompleted && !driverReview;
+  const finished = guiaEncerrado('MOTORISTA') && !driverReview;
   document.querySelector('#driver-lesson-content').hidden = finished;
   document.querySelector('#driver-lesson-complete').hidden = !finished;
   document.querySelectorAll('[data-driver-step]').forEach((button, index) => {
@@ -51,19 +47,8 @@ function drawDriverLesson(focus = true) {
   }
   if (focus) {document.querySelector(finished ? '#driver-lesson-complete-title' : '#driver-lesson-title').focus({preventScroll:true});}
 }
-function finishDriverLesson() {
-  driverCompleted = true;
-  driverReview = false;
-  try {if(!window.CCDemo?.active)localStorage.setItem(driverCompletionKey,'complete');} catch { /* In-memory preference remains active. */ }
-  drawDriverLesson();
-  document.dispatchEvent(new CustomEvent('carcesar:onboarding-completed',{detail:{area:'driver'}}));
-}
-document.querySelectorAll('[data-driver-step]').forEach(button => button.addEventListener('click',()=>{
-  // Revisiting a lesson does not erase the saved completion preference.
+ligarLicao('MOTORISTA','driver','driver-',5,()=>driverStep, passo => {
   driverReview = true;
-  driverStep = Number(button.dataset.driverStep);
+  driverStep = passo;
   drawDriverLesson();
-}));
-document.querySelector('#driver-lesson-next').addEventListener('click',()=>{if(driverStep===4) finishDriverLesson(); else {driverStep++;drawDriverLesson();}});
-document.querySelector('#driver-lesson-back').addEventListener('click',()=>{if(driverStep>0){driverStep--;drawDriverLesson();}});
-document.querySelector('#review-driver').addEventListener('click',()=>{driverReview=true;driverStep=0;drawDriverLesson();});
+});

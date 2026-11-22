@@ -1,6 +1,6 @@
 /* Contextual tours explain existing controls without submitting or changing data. */
 (()=>{
- const $=s=>document.querySelector(s), seen=new Set();
+ const $=s=>document.querySelector(s);
  let context=null, steps=[], index=0, dialog=null, previousFocus=null, timer=0, frame=0;
  const item=(selector,title,text)=>({selector,title,text});
  const nav=(path,title,text)=>item(`.cc-sidebar nav a[href="#${path}"]`,title,text);
@@ -57,7 +57,6 @@
    item('#cc-vehicle','Escolha o veículo','Use um veículo cadastrado. As vagas devem respeitar sua capacidade.'),
    item('#cc-seats','Vagas para passageiros','Informe quantas pessoas você pode levar, sem contar o motorista.'),
    item('#cc-price','Preço deste trecho','Defina o valor por passageiro. Ida e volta têm preços próprios.'),
-   item('#cc-approval','Modo de confirmação','Escolha entre analisar os pedidos manualmente ou confirmar automaticamente enquanto houver vagas.'),
    item('#cc-fuelPrice','Referência de combustível','Informe o preço do litro para estimar o custo do trajeto.'),
    item('[data-form="offer"] button[type="submit"]','Continue quando estiver pronto','Avance para a próxima etapa ou salve na revisão final. O guia não publica nem altera sua oferta.')
   ]:view==='ofertas'?[
@@ -73,13 +72,25 @@
   const current=specific[view]||fields;
   return [intro,...current,...(home?menus:[]),...(home?common():common().slice(-1))].filter(s=>{const e=$(s.selector);return e&&e.getClientRects().length;});
  }
- function save(status){const key=`carcesar.tour.${window.carcesarConta.id}.${context.area}.v1`;seen.add(key);try{if(!window.CCDemo?.active)localStorage.setItem(key,status);}catch{}}
- function finish(status){if(!dialog?.open)return;save(status);dialog.close();dialog.remove();dialog=null;cancelAnimationFrame(frame);const focus=previousFocus?.isConnected?previousFocus:$('.cc-tour-launch');focus?.focus({preventScroll:true});}
- function position(){if(!dialog?.open)return;const target=$(steps[index].selector),card=dialog.querySelector('.cc-tour-card'),spot=dialog.querySelector('.cc-tour-spot');if(!target?.getClientRects().length){finish('skipped');return;}const r=target.getBoundingClientRect(),pad=6,w=innerWidth,h=innerHeight;Object.assign(spot.style,{left:Math.max(4,r.left-pad)+'px',top:Math.max(4,r.top-pad)+'px',width:Math.min(r.width+pad*2,w-8)+'px',height:Math.min(r.height+pad*2,h-8)+'px'});const cw=card.offsetWidth,ch=card.offsetHeight;let left=Math.min(Math.max(12,r.left),w-cw-12),top=r.bottom+18;if(top+ch>h-12)top=r.top-ch-18;if(top<12){top=Math.max(12,h-ch-12);if(r.right+cw+24<w)left=r.right+18;}Object.assign(card.style,{left:left+'px',top:top+'px'});}
+ let salvando=false;
+ function fechar(){if(!dialog?.open)return;dialog.close();dialog.remove();dialog=null;cancelAnimationFrame(frame);const foco=previousFocus?.isConnected?previousFocus:$('.cc-tour-launch');foco?.focus({preventScroll:true});}
+ async function finish(status){
+   if(!dialog?.open||salvando)return;
+   const atual=dialog;
+   salvando=true;
+   try {
+     await salvarGuia(context.area==='driver'?'TOUR_MOTORISTA':'TOUR_PASSAGEIRO',0,status==='complete'?'CONCLUIDO':'DISPENSADO');
+     if(dialog===atual)fechar();
+   } catch(e){atual.querySelector('[role=status]').textContent=e.message;}
+   finally{salvando=false;}
+ }
+ function position(){if(!dialog?.open)return;const target=$(steps[index].selector),card=dialog.querySelector('.cc-tour-card'),spot=dialog.querySelector('.cc-tour-spot');if(!target?.getClientRects().length){fechar();return;}const r=target.getBoundingClientRect(),pad=6,w=innerWidth,h=innerHeight;Object.assign(spot.style,{left:Math.max(4,r.left-pad)+'px',top:Math.max(4,r.top-pad)+'px',width:Math.min(r.width+pad*2,w-8)+'px',height:Math.min(r.height+pad*2,h-8)+'px'});const cw=card.offsetWidth,ch=card.offsetHeight;let left=Math.min(Math.max(12,r.left),w-cw-12),top=r.bottom+18;if(top+ch>h-12)top=r.top-ch-18;if(top<12){top=Math.max(12,h-ch-12);if(r.right+cw+24<w)left=r.right+18;}Object.assign(card.style,{left:left+'px',top:top+'px'});}
  function draw(){const s=steps[index];dialog.querySelector('.cc-tour-count').textContent=`${context.area==='driver'?'MOTORISTA':'PASSAGEIRO'} · ${index+1} DE ${steps.length}`;dialog.querySelector('#cc-tour-title').textContent=s.title;dialog.querySelector('#cc-tour-text').textContent=s.text;dialog.querySelector('[data-tour="back"]').disabled=index===0;dialog.querySelector('[data-tour="next"]').textContent=index===steps.length-1?'Concluir':'Próximo →';$(s.selector)?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});position();dialog.querySelector('[data-tour="next"]').focus({preventScroll:true});}
- function start(){clearTimeout(timer);if(!context||dialog?.open)return;steps=plan(context);if(!steps.length)return;index=0;previousFocus=document.activeElement;dialog=document.createElement('dialog');dialog.className='cc-tour';dialog.setAttribute('aria-labelledby','cc-tour-title');dialog.setAttribute('aria-describedby','cc-tour-text');dialog.innerHTML='<div class="cc-tour-spot" aria-hidden="true"></div><section class="cc-tour-card"><div class="cc-tour-top"><span class="cc-tour-count"></span><button type="button" data-tour="skip">Pular guia</button></div><h2 id="cc-tour-title"></h2><p id="cc-tour-text"></p><div class="cc-tour-actions"><button type="button" data-tour="back">← Voltar</button><button type="button" data-tour="next">Próximo →</button></div></section>';document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();finish('skipped');});dialog.addEventListener('click',e=>{const action=e.target.closest('[data-tour]')?.dataset.tour;if(action==='skip')finish('skipped');if(action==='back'&&index>0){index--;draw();}if(action==='next'){if(index===steps.length-1)finish('complete');else{index++;draw();}}});dialog.showModal();draw();}
- window.CCTour={screen(next){clearTimeout(timer);if(dialog?.open)finish('skipped');context=next;const key=`carcesar.tour.${window.carcesarConta.id}.${next.area}.v1`;let done=seen.has(key);try{done=done||Boolean(localStorage.getItem(key));}catch{}if(!window.CCDemo?.active&&!done&&['ofertas','buscar'].includes(next.view))timer=setTimeout(start,350);}};
+ function start(){clearTimeout(timer);if(!context||dialog?.open)return;steps=plan(context);if(!steps.length)return;index=0;previousFocus=document.activeElement;dialog=document.createElement('dialog');dialog.className='cc-tour';dialog.setAttribute('aria-labelledby','cc-tour-title');dialog.setAttribute('aria-describedby','cc-tour-text');dialog.innerHTML='<div class="cc-tour-spot" aria-hidden="true"></div><section class="cc-tour-card"><div class="cc-tour-top"><span class="cc-tour-count"></span><button type="button" data-tour="skip">Pular guia</button></div><h2 id="cc-tour-title"></h2><p id="cc-tour-text"></p><p role="status"></p><div class="cc-tour-actions"><button type="button" data-tour="back">← Voltar</button><button type="button" data-tour="next">Próximo →</button></div></section>';document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();finish('skipped');});dialog.addEventListener('click',e=>{const action=e.target.closest('[data-tour]')?.dataset.tour;if(action==='skip')finish('skipped');if(action==='back'&&index>0){index--;draw();}if(action==='next'){if(index===steps.length-1)finish('complete');else{index++;draw();}}});dialog.showModal();draw();}
+ window.CCTour={screen(next){clearTimeout(timer);fechar();context=next;
+   if(!guiaEncerrado(next.area==='driver'?'TOUR_MOTORISTA':'TOUR_PASSAGEIRO')&&['ofertas','buscar'].includes(next.view))timer=setTimeout(start,350);
+ }};
  document.addEventListener('click',e=>{if(e.target.closest('.cc-tour-launch'))start();});
- window.addEventListener('hashchange',()=>{if(dialog?.open)finish('skipped');});
+ window.addEventListener('hashchange',fechar);
  const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(position);};window.addEventListener('resize',update);window.addEventListener('scroll',update,true);
 })();

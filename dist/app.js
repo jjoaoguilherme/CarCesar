@@ -22,6 +22,16 @@ async function acesso(acao, dados) {
   return resposta.status === 204 || resposta.status === 202 ? null : resposta.json();
 }
 
+async function apiConta(caminho, dados) {
+  const opcoes = dados === undefined ? {} : {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(dados)};
+  const resposta = await fetch(caminho, {cache:'no-store',...opcoes});
+  if (!resposta.ok) {
+    if (resposta.status===401 || resposta.status===403) await conferirSessao();
+    const erro = await resposta.json().catch(()=>({}));
+    throw Error(erro.message || 'Não foi possível salvar. Tente novamente.');
+  }
+  return resposta.json();
+}
 const titulos = {
   login:['Bom ter você aqui.', 'Entre na sua conta e encontre seu caminho.'],
   register:['Seu caminho começa aqui.', 'Crie sua conta com o e-mail da CESAR School.'],
@@ -97,8 +107,10 @@ function carregarScript(nome) {
 }
 async function entrarNaArea(conta) {
   contaAtual = conta;
-  if (!conta.confirmado) {mostrarTela('verify');return;}
+  if (!conta.confirmado && !conta.bloqueado) {mostrarTela('verify');return;}
   window.carcesarConta = conta;
+  await carregarScript('guias');
+  if (!conta.bloqueado) await carregarGuias();
   for (const nome of ['onboarding','driver-onboarding','profile','domain','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
     await carregarScript(nome);
   areaCarregada = true;
@@ -170,7 +182,8 @@ async function conferirSessao() {
   if (!contaAtual) return false;
   try {
     const atual = await acesso('sessao');
-    if (atual && atual.id === contaAtual.id && atual.confirmado === contaAtual.confirmado) return true;
+    if (atual && atual.id === contaAtual.id && atual.confirmado === contaAtual.confirmado &&
+        atual.bloqueado === contaAtual.bloqueado && atual.administrador === contaAtual.administrador) return true;
     location.reload();
   } catch {
     if (areaCarregada) document.querySelector('#area-feedback').textContent = 'Não foi possível consultar a sessão. Confira sua conexão.';
@@ -208,6 +221,9 @@ function openAreas(focus = true, navigate = true) {
     const actions = document.createElement('div');
     actions.className = 'account-actions';
     actions.innerHTML = '<a href="#notificacoes" aria-label="Notificações">Notificações</a><a class="cc-header-switch" href="#escolher-area">Trocar área</a><a class="account-label" href="#perfil" aria-label="Abrir meu perfil"><span class="account-avatar" aria-hidden="true">C</span> Meu perfil</a><button type="button" id="sign-out">Sair <span aria-hidden="true">↗</span></button>';
+    if (contaAtual.administrador && !contaAtual.bloqueado)
+      actions.insertAdjacentHTML('afterbegin','<a href="administracao.html">Administração</a>');
+    if (contaAtual.bloqueado) actions.querySelectorAll('a').forEach(a=>a.remove());
     document.querySelector('header').append(actions);
     actions.querySelector('#sign-out').addEventListener('click', sairDaConta);
   }
@@ -223,16 +239,18 @@ function updateAreaSelection() {
   document.querySelector('#area-feedback').textContent = '';
 }
 document.querySelector('#area-form').addEventListener('change', updateAreaSelection);
-document.querySelector('#area-form').addEventListener('submit', event => {
+document.querySelector('#area-form').addEventListener('submit', async event => {
   event.preventDefault();
   const selected = document.querySelector('input[name="area"]:checked');
   if (!selected) return;
+  try {await carregarGuias();} catch(e) {document.querySelector('#area-feedback').textContent=e.message;return;}
   CC.setArea(selected.value);
-  if (selected.value === 'passenger') { location.hash = passengerCompleted ? 'buscar' : 'boas-vindas-passageiro'; return; }
-  location.hash = driverCompleted ? 'ofertas' : 'boas-vindas-motorista';
+  if (selected.value === 'passenger') { location.hash = guiaEncerrado('PASSAGEIRO') ? 'buscar' : 'boas-vindas-passageiro'; return; }
+  location.hash = guiaEncerrado('MOTORISTA') ? 'ofertas' : 'boas-vindas-motorista';
   document.dispatchEvent(new CustomEvent('carcesar:area-selected', {detail:{area:selected.value}}));
 });
 function route() {
+  if(contaAtual.bloqueado){ CC.abrirRestrito(); return; }
   const required=CC.activeTripPath();
   if(required){CC.open(required);if(location.hash!=='#'+required)window.history.replaceState(null,'','#'+required);return;}
   document.body.classList.remove('cc-in-trip');

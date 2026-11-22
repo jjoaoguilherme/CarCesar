@@ -45,14 +45,22 @@ Os 27 arquivos de interface e as 20 capturas em `docs/referencias/telas/` são a
 
 Abra os dois arquivos juntos com o Context Mapper no VS Code ou no Eclipse. O mapa usa `TO_BE` para identificar as fronteiras previstas. Validar referências, sintaxe e consistência após cada evolução dos modelos.
 
-## Padrões planejados
+## Padrões de projeto
 
 | Padrão | Problema concreto e aplicação | Teste que demonstrará o padrão |
 | --- | --- | --- |
-| Decorator (etapa 3) | Envolver o caso de uso de bloqueio/reativação para registrar administrador, motivo e horário. O caso de uso envolvido mantém a regra de mudança de estado. Executar alteração e auditoria na mesma transação. | Uma mudança concluída gera um registro. Uma ação rejeitada ou revertida preserva estado e histórico. |
+| Decorator (implementado na etapa 3) | `AlteracaoAuditada` envolve o caso de uso de bloqueio/reativação para registrar administrador, motivo e horário. O caso de uso envolvido mantém a regra de mudança de estado. O decorador executa alteração e auditoria na mesma transação. | Uma mudança concluída gera um registro. Uma ação rejeitada ou revertida preserva estado e histórico. |
 | Strategy (etapa 6) | A ordenação dos candidatos passa da proximidade inicial ao menor acréscimo de rota depois da primeira seleção. Uma estratégia por critério permite trocar o cálculo sem duplicar a gestão de vagas. | O mesmo conjunto de candidatos muda de ordem conforme a seleção, preservando a ordem dos já escolhidos. |
 | Observer (etapa 7) | O aceite ou a alteração de preço produz um evento. A central observa o evento e registra avisos para os envolvidos. Pagamentos acrescentam novos eventos na etapa 9. Persistir os avisos junto à operação para que um rollback não deixe notificações indevidas. | Aceite concluído avisa o destinatário uma vez. Falha ao confirmar o grupo não gera aviso. |
 | Iterator (etapa 11) | Percorrer os registros do CSV de recebimentos mantendo número de linha e valores. A prévia e a aplicação percorrem o mesmo formato, com validação por linha, soma acumulada e transação do lote. Usar o iterador do leitor de CSV quando ele já cumprir esse contrato. | Um erro no fim do arquivo indica a linha e impede gravação parcial. Um lote válido registra todos os recebimentos uma única vez. |
+
+### Perfil e administração na etapa 3
+
+O titular edita nome, matrícula e telefone. O e-mail confirmado identifica a conta. Cada guia pertence ao estudante e à área escolhida. O passo salvo permite retomar em outra sessão. Dispensar ou concluir um guia encerra a apresentação automática e mantém a revisão disponível.
+
+A administração consulta a situação do perfil e dos guias por área, busca as contas e altera o acesso com motivo obrigatório. O registro identifica autor, conta afetada, instante e decisão. Repetir a mesma decisão preserva o histórico. O cenário de falha de auditoria força a reversão da mudança no H2. Bloquear uma conta preserva a situação do e-mail. Na interface, o estudante bloqueado pode sair ou resolver uma participação em andamento e o respectivo saldo. Viagem e pagamento ainda dependem dos registros do navegador até as etapas 8 e 9.
+
+As capturas da etapa documentam o [perfil editável](referencias/telas/etapa-3/perfil.png), o [guia retomado](referencias/telas/etapa-3/guia-retomado.png) e o [histórico administrativo](referencias/telas/etapa-3/administracao.png) em contas de teste.
 
 ## Etapas e critérios de verificação
 

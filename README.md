@@ -1,6 +1,6 @@
 # CarCesar
 
-Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. Na etapa 2, o servidor cadastra estudantes, confirma o e-mail, autentica a sessão e recupera a senha. A interface HTML/CSS/JS usa a mesma origem da API.
+Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. O servidor gerencia cadastro, confirmação de e-mail, sessão, recuperação de senha, edição de perfil, progresso dos guias e administração de contas. A interface HTML/CSS/JS usa a mesma origem da API.
 
 ## Iniciar e verificar
 
@@ -26,6 +26,21 @@ No Linux ou macOS, use `sh mvnw verify`. Com Maven 3.9 instalado, `mvn verify` t
 5. Saia e use **Esqueci minha senha**. Abra o link da caixa local, defina uma nova senha e entre novamente. Uma sessão anterior da mesma conta perde acesso à API. Ao recarregar uma janela com a sessão antiga, aparece o login.
 
 Para selecionar outra pasta de mensagens, defina `CARCESAR_CAIXA_LOCAL` antes da inicialização. Use o perfil de desenvolvimento apenas com dados fictícios.
+
+### Conferir perfil, guias e administração
+
+1. Em **Meu perfil**, altere nome, matrícula ou telefone e salve. Entre com a mesma conta em outra janela privativa e confira os valores. O e-mail institucional continua vinculado à confirmação original.
+2. Escolha a área de passageiro, avance um passo no guia e recarregue. O guia retoma o passo salvo. Use **Pular guia** ou conclua a apresentação. Para consultar o conteúdo de novo, use **Rever o guia**. O motorista e o passageiro têm progressos independentes.
+3. Para disponibilizar a administração, crie e confirme uma segunda conta de teste. Encerre o servidor com Ctrl+C. Na mesma pasta e com a mesma configuração de banco, execute o comando abaixo, substituindo o endereço pelo dessa conta. Reinicie a aplicação e autentique-se com ela.
+
+```powershell
+java -jar target/carcesar-0.1.0.jar promover-admin exemplo@cesar.school
+java -jar target/carcesar-0.1.0.jar
+```
+
+4. Abra **Administração**, busque o primeiro estudante pelo nome ou e-mail, bloqueie a conta e informe o motivo. Na janela do estudante, recarregue para ver **Acesso bloqueado**. Na administração, filtre por **Bloqueado**, consulte o histórico e reative a conta com um novo motivo. Confira os dois registros e o retorno do acesso do estudante.
+
+O bloqueio vale nas sessões abertas e nos novos logins. O servidor permite consultar a própria sessão e sair. A tela restrita recupera viagens em andamento e saldos da própria participação disponíveis naquele navegador. A sincronização dessas exceções entre dispositivos faz parte das etapas de viagem e pagamento.
 
 ### Envio por e-mail
 
@@ -60,7 +75,7 @@ A base H2 começa vazia. O pacote original veio sem banco de uso. Um arquivo SQL
 
 ## Estado funcional e organização
 
-A identidade e os dados iniciais do perfil vêm do servidor. As caronas e mensagens ainda usam armazenamento de navegador separado por identificador de conta, até suas etapas de integração. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
+A identidade, o perfil editável, os guias e as decisões administrativas são persistidos no servidor. As caronas e mensagens ainda usam armazenamento de navegador separado por identificador de conta, até suas etapas de integração. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
 
 O backend está organizado por contexto. Em `financeiro/`, `dominio` representa e valida o relatório, `aplicacao` define a porta de armazenamento, `infraestrutura` implementa essa porta com JPA e `web` mantém o contrato HTTP usado pelo frontend. Domínio e porta dependem apenas de Java. Os próximos contextos seguem essa direção de dependências conforme seus casos de uso forem implementados.
 
