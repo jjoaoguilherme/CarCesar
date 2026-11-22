@@ -1,5 +1,5 @@
 // Independent browser-local preference; account synchronization belongs to the future API.
-const driverCompletionKey = 'carcesar.onboarding.driver.v1';
+const driverCompletionKey = 'carcesar.onboarding.driver.v2.'+window.carcesarConta.id;
 let driverStep = 0;
 let driverCompleted = false;
 let driverReview = false;

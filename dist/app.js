@@ -2,76 +2,201 @@ const content = document.querySelector('#content');
 const title = document.querySelector('#form-title');
 const description = document.querySelector('#form-description');
 const tabs = document.querySelector('.tabs');
-let mode = 'login';
-let email = '';
-let operation = 0;
-const eye = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
-function field(id, label, type, placeholder, hint = '', autocomplete = '') {
-  const password = type === 'password';
-  return `<div class="field"><label for="${id}">${label}</label>${password ? '<div class="password-wrap">' : ''}<input id="${id}" name="${id}" type="${type}" placeholder="${placeholder}" autocomplete="${autocomplete}" aria-describedby="${id}-hint ${id}-error" required>${password ? `<button class="reveal" type="button" aria-label="Mostrar ${label.toLowerCase()}" data-target="${id}" aria-pressed="false">${eye}</button></div>` : ''}<small id="${id}-hint">${hint}</small><small class="error" id="${id}-error" aria-live="polite"></small></div>`;
+let tela = 'login';
+let emailDigitado = '';
+let tokenRedefinicao = '';
+let areaCarregada = false;
+let enviando = false;
+let contaAtual = null;
+
+async function acesso(acao, dados) {
+  const opcoes = dados === undefined ? {} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(dados)
+  };
+  const resposta = await fetch('/api/acesso/' + acao, {...opcoes, cache:'no-store'});
+  if (resposta.status === 401 && acao === 'sessao') return null;
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => ({}));
+    throw Error(erro.message || 'Não foi possível concluir. Tente novamente.');
+  }
+  return resposta.status === 204 || resposta.status === 202 ? null : resposta.json();
 }
-const submit = label => `<button class="primary" type="submit"><span>${label}</span><span class="arrow" aria-hidden="true">↗</span></button>`;
-function render(next, focus = true) {
-  document.querySelector('#profile-page').hidden = true;
-  document.querySelector('#workspace-page').hidden = true;
-  if (next === 'done') { openAreas(); return; }
-  document.querySelector('#access-page').hidden = false;
-  document.querySelector('#area-page').hidden = true;
-  document.querySelector('#passenger-onboarding').hidden = true;
-  document.querySelector('#driver-onboarding').hidden = true;
-  document.querySelector('.account-actions')?.remove();
-  document.querySelector('header .school').hidden = false;
-  document.body.classList.remove('choosing-area');
-  mode = next; operation++;
-  tabs.hidden = !['login', 'register'].includes(mode);
-  document.querySelectorAll('[data-mode]').forEach(button => { const active = button.dataset.mode === mode; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
-  const copy = {login:['Bom ter você aqui.', 'Entre na sua conta e encontre seu caminho.'], register:['Seu caminho começa aqui.', 'Crie sua conta com o e-mail da CESAR School.'], recover:['Esqueceu sua senha?', 'Vamos ajudar você a recuperar seu acesso.'], verify:['Confirme seu e-mail.', 'Mais um passo para fazer parte dessa conexão.'], recovered:['Confira seu e-mail.', 'Veja as instruções para recuperar seu acesso.'], done:['Tudo certo por aqui.', 'Seu próximo caminho começa aqui.']}[mode];
-  title.textContent = copy[0]; description.textContent = copy[1];
-  if (mode === 'login') content.innerHTML = `<form novalidate>${field('email','E-mail institucional','email','seu.nome@cesar.school','Use seu e-mail da CESAR School.','username')}${field('password','Senha','password','Digite sua senha','','current-password')}<div class="form-options"><label class="remember"><input type="checkbox" id="remember">Lembrar meu e-mail</label><button type="button" class="text-button" data-action="recover">Esqueci minha senha</button></div>${submit('Entrar na minha conta')}</form>`;
-  if (mode === 'recover') content.innerHTML = `<form novalidate>${field('email','E-mail institucional','email','seu.nome@cesar.school','Informe o e-mail associado à sua conta.','email')}${submit('Enviar link de recuperação')}<button class="text-button back" type="button" data-action="login">← Voltar para entrar</button></form>`;
-  if (mode === 'recovered' || mode === 'done') content.innerHTML = `<div class="success"><div class="success-icon" aria-hidden="true">✓</div><div class="status" role="status"><strong>${mode === 'done' ? 'Tudo pronto para continuar.' : 'Confira sua caixa de entrada.'}</strong>${mode === 'done' ? 'Uma só conta para pegar ou dar carona.' : 'Se houver uma conta vinculada a esse e-mail, você receberá as instruções para redefinir sua senha.'}</div><p>${mode === 'done' ? 'Conecte-se a quem compartilha o seu destino.' : 'Não encontrou? Confira também a pasta de spam.'}</p><button class="primary" data-action="login">Voltar ao login</button></div>`;
-  const mailInput = document.querySelector('#email');
-  if (mailInput) mailInput.value = email;
-  if (mode === 'login') content.insertAdjacentHTML('beforeend',`<div class="cc-demo-entry">
-    <strong>Experimente com caronas de exemplo</strong>
-    <div><a href="?demo=motorista#ofertas">Testar como motorista</a><a href="?demo=passageiro#buscar">Testar como passageiro</a><a href="?demo=motorista#roteiro">Ver roteiro da demonstração</a></div>
-    </div>`);
-  content.querySelector('form')?.addEventListener('submit', onSubmit);
-  if (focus) { title.tabIndex = -1; title.focus({preventScroll:true}); }
+
+const titulos = {
+  login:['Bom ter você aqui.', 'Entre na sua conta e encontre seu caminho.'],
+  register:['Seu caminho começa aqui.', 'Crie sua conta com o e-mail da CESAR School.'],
+  verify:['Confirme seu e-mail.', 'Digite o código que enviamos ao seu e-mail institucional.'],
+  recover:['Esqueceu sua senha?', 'Informe seu e-mail institucional para recuperar o acesso.'],
+  recovered:['Confira seu e-mail.', 'Se houver uma conta vinculada a esse e-mail, você receberá o link para redefinir a senha.'],
+  reset:['Escolha uma nova senha.', 'Depois de salvar, entre novamente com sua nova senha.']
+};
+const campo = (nome, rotulo, tipo, auto, extra='') => `<div class="field"><label for="cc-auth-${nome}">${rotulo}</label>
+  <div class="${tipo==='password'?'password-wrap':''}"><input id="cc-auth-${nome}" name="${nome}" type="${tipo}" autocomplete="${auto}" required ${extra}>
+  ${tipo==='password'?'<button type="button" class="reveal" data-revelar aria-label="Mostrar senha">◉</button>':''}</div></div>`;
+const botao = texto => `<button class="primary" type="submit">${texto}<span aria-hidden="true">↗</span></button>`;
+const linkAcao = (acao,texto) => `<button type="button" class="text-button" data-acao="${acao}">${texto}</button>`;
+const campoEmail = () => campo('email','E-mail institucional','email','username','maxlength="254" placeholder="seu.nome@cesar.school"');
+const novaSenha = () => campo('senha','Nova senha','password','new-password','minlength="10" maxlength="128" placeholder="10 a 128 caracteres"');
+function mostrarTela(modo, aviso='') {
+  tela = modo;
+  tabs.hidden = !['login','register'].includes(modo);
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === modo);
+    b.setAttribute('aria-pressed', String(b.dataset.mode === modo));
+  });
+  [title.textContent,description.textContent] = titulos[modo];
+  let campos;
+  switch (modo) {
+    case 'login':
+      campos = campoEmail()+campo('senha','Senha','password','current-password','maxlength="128"')+
+        '<div class="form-options"><label class="remember"><input type="checkbox" name="lembrar">Lembrar meu e-mail</label>'+
+        linkAcao('recover','Esqueci minha senha')+'</div>'+botao('Entrar na minha conta'); break;
+    case 'register':
+      campos = campo('nome','Nome e sobrenome','text','name','maxlength="150"')+
+        campo('matricula','Matrícula','text','off','maxlength="50"')+
+        campo('telefone','Telefone com DDD','tel','tel','maxlength="25"')+campoEmail()+novaSenha()+botao('Criar minha conta'); break;
+    case 'verify':
+      campos = campo('codigo','Código de oito dígitos','text','one-time-code','inputmode="numeric" pattern="[0-9]{8}" maxlength="8"')+
+        botao('Confirmar e-mail')+linkAcao('reenvio','Reenviar código')+linkAcao('sair','Sair'); break;
+    case 'recover': campos = campoEmail()+botao('Enviar link de recuperação')+linkAcao('login','Voltar para entrar'); break;
+    case 'recovered': campos = linkAcao('login','Voltar ao login'); break;
+    case 'reset': campos = novaSenha()+campo('repetir','Confirmar nova senha','password','new-password','maxlength="128"')+
+      botao('Salvar nova senha')+linkAcao('recover','Solicitar outro link'); break;
+  }
+  content.innerHTML = '<form>'+campos+'<p class="error" role="status" aria-live="polite"></p></form>';
+  const form = content.querySelector('form');
+  if (form.elements.email) form.elements.email.value = emailDigitado;
+  if (form.elements.lembrar) form.elements.lembrar.checked = Boolean(emailLembrado());
+  informar(aviso);
 }
-function fail(id, message) { const input = document.getElementById(id); input.setAttribute('aria-invalid', 'true'); document.getElementById(`${id}-error`).textContent = message; }
-async function onSubmit(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  form.querySelectorAll('input').forEach(input=>{ input.removeAttribute('aria-invalid'); const error = document.getElementById(`${input.id}-error`); if(error) error.textContent=''; });
-  const mail = form.querySelector('#email');
-  if (mail) {email = mail.value.trim(); if (!/^[^\s@]+@cesar\.school$/i.test(email)) fail('email','Informe um e-mail institucional válido da CESAR School.');}
-  const password = form.querySelector('#password');
-  if (password && !password.value) fail('password','Digite sua senha.');
-  const invalid = form.querySelector('[aria-invalid=true]');
-  if (invalid) {invalid.focus(); return;}
-  const button = form.querySelector('[type=submit]'); button.disabled = true; button.textContent = 'Aguarde…';
-  const current = mode; const token = operation;
-  const retainEmail = current !== 'login' || form.querySelector('#remember').checked;
-  await new Promise(resolve=>setTimeout(resolve,650));
-  if (token !== operation) return;
-  if (!retainEmail) email='';
-  render(current === 'recover' ? 'recovered' : 'done');
+function emailLembrado() {
+  try {return localStorage.getItem('carcesar.email.lembrado') || '';} catch {return '';}
 }
-document.addEventListener('click', event => {
-  const modeButton = event.target.closest('[data-mode]');
-  if (modeButton?.dataset.mode === 'register') {location.href='previa-onboarding.html?integrado=1';return;}
-  if (modeButton) {email = document.querySelector('#email')?.value.trim() || email; render(modeButton.dataset.mode);}
-  const reveal = event.target.closest('.reveal');
-  if (reveal) {const input = document.getElementById(reveal.dataset.target); const visible = input.type === 'password'; input.type = visible ? 'text' : 'password'; reveal.setAttribute('aria-pressed', String(visible)); reveal.setAttribute('aria-label', `${visible ? 'Ocultar' : 'Mostrar'} ${input.id === 'confirm' ? 'confirmar senha' : 'senha'}`);}
-  const action = event.target.closest('[data-action]');
-  if (action) {email = document.querySelector('#email')?.value.trim() || email;render(action.dataset.action);}
+function informar(texto) {
+  const aviso = content.querySelector('[role=status]');
+  if (aviso) aviso.textContent = texto;
+}
+function notificarAbas() {
+  try {localStorage.setItem('carcesar.acesso.mudou', crypto.randomUUID());} catch {}
+}
+async function sairDaConta() {
+  try {
+    await acesso('logout',{});
+    notificarAbas();
+    history.replaceState(null, '', location.pathname+'#entrar');
+    location.reload();
+  } catch {alert('Não foi possível sair. Confira sua conexão e tente novamente.');}
+}
+function carregarScript(nome) {
+  return new Promise((ok,falha) => {
+    const script = document.createElement('script');
+    script.src = nome+'.js'; script.onload = ok;
+    script.onerror = () => falha(Error('Não foi possível abrir a área. Recarregue a página.'));
+    document.head.append(script);
+  });
+}
+async function entrarNaArea(conta) {
+  contaAtual = conta;
+  if (!conta.confirmado) {mostrarTela('verify');return;}
+  window.carcesarConta = conta;
+  for (const nome of ['onboarding','driver-onboarding','profile','domain','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
+    await carregarScript(nome);
+  areaCarregada = true;
+  route();
+}
+content.addEventListener('submit', async evento => {
+  evento.preventDefault();
+  if (enviando) return;
+  enviando = true;
+  const form = evento.target;
+  const dados = Object.fromEntries(new FormData(form));
+  if (dados.email) emailDigitado = dados.email.trim();
+  const bot = form.querySelector('[type=submit]');
+  if (bot) bot.disabled = true;
+  informar('');
+  try {
+    if (tela === 'login' || tela === 'register') {
+      const login = tela === 'login';
+      const conta = await acesso(login?'login':'cadastro',dados);
+      if (login) {
+        try {
+          if (dados.lembrar) localStorage.setItem('carcesar.email.lembrado', conta.email);
+          else localStorage.removeItem('carcesar.email.lembrado');
+        } catch {}
+      }
+      notificarAbas();
+      await entrarNaArea(conta);
+    } else if (tela === 'verify') {
+      const conta = await acesso('confirmacao',dados);
+      notificarAbas();
+      await entrarNaArea(conta);
+    } else if (tela === 'recover') {
+      await acesso('recuperacao',dados); mostrarTela('recovered');
+    } else if (tela === 'reset') {
+      if (dados.senha !== dados.repetir) throw Error('As senhas precisam ser iguais.');
+      await acesso('redefinicao',{token:tokenRedefinicao,senha:dados.senha});
+      tokenRedefinicao = ''; notificarAbas(); mostrarTela('login','Senha atualizada. Entre com sua nova senha.');
+    }
+  } catch (erro) {informar(erro.message);}
+  finally {enviando = false; if (bot) bot.disabled = false;}
 });
-// Frontend navigation only. Replace with the authenticated session when the API is available.
+document.addEventListener('click', async evento => {
+  const btn = evento.target.closest('button');
+  if (!btn || enviando) return;
+  if (btn.hasAttribute('data-revelar')) {
+    const senha = btn.previousElementSibling;
+    senha.type = senha.type === 'password'?'text':'password';
+    btn.setAttribute('aria-label',senha.type==='password'?'Mostrar senha':'Ocultar senha');
+    return;
+  }
+  const acao = btn.dataset.mode || btn.dataset.acao;
+  if (!acao) return;
+  if (acao === 'sair') {await sairDaConta();return;}
+  if (acao === 'reenvio') {
+    btn.disabled = true;
+    try {await acesso('reenvio',{}); informar('Enviamos um novo código.');}
+    catch (erro) {informar(erro.message);}
+    finally {btn.disabled=false;}
+    return;
+  }
+  emailDigitado = content.querySelector('[name=email]')?.value.trim() || emailDigitado;
+  mostrarTela(acao);
+});
+window.addEventListener('hashchange', async () => {
+  if (areaCarregada && await conferirSessao()) route();
+});
+window.addEventListener('storage', e => {if (e.key==='carcesar.acesso.mudou' && tela!=='reset') location.reload();});
+async function conferirSessao() {
+  if (!contaAtual) return false;
+  try {
+    const atual = await acesso('sessao');
+    if (atual && atual.id === contaAtual.id && atual.confirmado === contaAtual.confirmado) return true;
+    location.reload();
+  } catch {
+    if (areaCarregada) document.querySelector('#area-feedback').textContent = 'Não foi possível consultar a sessão. Confira sua conexão.';
+  }
+  return false;
+}
+window.addEventListener('focus', conferirSessao);
+window.addEventListener('pageshow', evento => {if (evento.persisted) location.reload();});
+async function iniciarAcesso() {
+  emailDigitado = emailLembrado();
+  if (location.hash.startsWith('#redefinir/')) {
+    tokenRedefinicao = location.hash.slice('#redefinir/'.length);
+    history.replaceState(null,'',location.pathname+'#redefinir');
+    mostrarTela('reset'); return;
+  }
+  try {
+    const conta = await acesso('sessao');
+    if (conta) await entrarNaArea(conta);
+    else mostrarTela('login');
+  } catch (erro) {mostrarTela('login',erro.message);}
+}
+iniciarAcesso();
 function openAreas(focus = true, navigate = true) {
   document.querySelector('#profile-page').hidden = true;
   document.querySelector('#workspace-page').hidden = true;
-  operation++;
+
   document.querySelectorAll('#access-page input[type="password"], #access-page input[name="password"], #access-page input[name="confirm"]').forEach(input => { input.value = ''; });
   document.querySelector('#access-page').hidden = true;
   document.querySelector('#area-page').hidden = false;
@@ -83,14 +208,8 @@ function openAreas(focus = true, navigate = true) {
     const actions = document.createElement('div');
     actions.className = 'account-actions';
     actions.innerHTML = '<a href="#notificacoes" aria-label="Notificações">Notificações</a><a class="cc-header-switch" href="#escolher-area">Trocar área</a><a class="account-label" href="#perfil" aria-label="Abrir meu perfil"><span class="account-avatar" aria-hidden="true">C</span> Meu perfil</a><button type="button" id="sign-out">Sair <span aria-hidden="true">↗</span></button>';
-    if(window.CCDemo?.active)actions.insertAdjacentHTML('afterbegin','<a href="#roteiro">Roteiro</a>');
     document.querySelector('header').append(actions);
-    actions.querySelector('button').addEventListener('click', () => {
-      document.querySelector('#area-form').reset();
-      updateAreaSelection();
-      if(window.CCDemo?.active)location.href='index.html#entrar';
-      else location.hash = 'entrar';
-    });
+    actions.querySelector('#sign-out').addEventListener('click', sairDaConta);
   }
   if (navigate && location.hash !== '#escolher-area') location.hash = 'escolher-area';
   document.title = 'Escolha sua área — CarCesar';
@@ -108,10 +227,6 @@ document.querySelector('#area-form').addEventListener('submit', event => {
   event.preventDefault();
   const selected = document.querySelector('input[name="area"]:checked');
   if (!selected) return;
-  if(window.CCDemo?.active){
-    location.href=selected.value==='passenger'?'?demo=passageiro#buscar':'?demo=motorista#ofertas';
-    return;
-  }
   CC.setArea(selected.value);
   if (selected.value === 'passenger') { location.hash = passengerCompleted ? 'buscar' : 'boas-vindas-passageiro'; return; }
   location.hash = driverCompleted ? 'ofertas' : 'boas-vindas-motorista';
@@ -126,7 +241,5 @@ function route() {
   else if (location.hash === '#escolher-area') openAreas(false);
   else if (location.hash === '#boas-vindas-passageiro') openPassengerOnboarding();
   else if (location.hash === '#boas-vindas-motorista') openDriverOnboarding();
-  else { document.title = 'CarCesar — Seu caminho, em boa companhia'; render('login', false); }
+  else openAreas(false);
 }
-window.addEventListener('hashchange', route);
-route();

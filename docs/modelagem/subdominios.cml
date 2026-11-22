@@ -12,6 +12,27 @@ BoundedContext Caronas implements GestaoDeCaronas {
 }
 BoundedContext Identidade implements AcessoAcademico {
     domainVisionStatement = "Identificar o estudante e controlar o acesso e o progresso dos guias por conta."
+    Aggregate Contas {
+        Entity Estudante {
+            aggregateRoot
+            - IdentificadorEstudante identificador
+            String emailInstitucional
+            String matricula
+            boolean emailConfirmado
+            long versaoAcesso
+        }
+        ValueObject IdentificadorEstudante {
+            String valor
+        }
+    }
+    Aggregate Sessoes {
+        Entity Sessao {
+            aggregateRoot
+            String identificador
+            - IdentificadorEstudante estudante
+            long versaoAcesso
+        }
+    }
 }
 BoundedContext Garagem implements VeiculosEAbastecimentos {
     domainVisionStatement = "Manter veículos do motorista e referências de combustível."

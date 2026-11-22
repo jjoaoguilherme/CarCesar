@@ -1,6 +1,6 @@
 # CarCesar
 
-Aplicação acadêmica de caronas da CESAR School. Esta revisão da etapa 1 entrega um servidor Java com Spring Boot, o frontend original e a persistência JPA do relatório que o protótipo já permitia salvar. O Maven inclui o conteúdo de `dist/` no JAR a cada compilação.
+Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. Na etapa 2, o servidor cadastra estudantes, confirma o e-mail, autentica a sessão e recupera a senha. A interface HTML/CSS/JS usa a mesma origem da API.
 
 ## Iniciar e verificar
 
@@ -10,13 +10,32 @@ Na pasta do projeto, execute no PowerShell:
 
 ```powershell
 java -version
-.\mvnw.cmd verify
+.\mvnw.cmd clean verify
+$env:SPRING_PROFILES_ACTIVE = "dev"
 java -jar target/carcesar-0.1.0.jar
 ```
 
 No Linux ou macOS, use `sh mvnw verify`. Com Maven 3.9 instalado, `mvn verify` também gera o mesmo JAR. Para desenvolver, `.\mvnw.cmd spring-boot:run` inicia diretamente pelo código-fonte.
 
-Abra [a página inicial](http://127.0.0.1:4174/). Em um banco recém-criado, [a consulta do último relatório](http://127.0.0.1:4174/api/finance/snapshots) retorna `null`. Para conferir a gravação pela interface, use o login local de protótipo com e-mail fictício do domínio institucional e uma senha de teste. Escolha **Dar carona → Financeiro → Ver tendências financeiras → Salvar relatório no banco**. Encerre o processo com Ctrl+C, inicie o mesmo JAR na mesma pasta e use **Abrir último relatório salvo**. Os atalhos de demonstração usam dados próprios do navegador.
+### Testar o acesso em desenvolvimento
+
+1. Abra [a página inicial](http://127.0.0.1:4174/) e clique em **Criar conta**. Informe nome e sobrenome, matrícula, telefone com DDD, um endereço fictício terminado em `@cesar.school` e uma senha de teste com 10 a 128 caracteres.
+2. No perfil `dev`, cada mensagem é gravada em um arquivo de texto em `data/caixa-local/`. Encontre o arquivo pelo destinatário e pelo assunto, copie o código de oito dígitos e confirme-o na página. Essa caixa é acessível pelo sistema de arquivos do desenvolvedor. O código não aparece no site.
+3. Escolha **Pegar carona** ou **Dar carona**. Em **Meu perfil**, confira os dados do cadastro. Use uma janela privativa ou outro perfil do navegador para cadastrar o segundo estudante. Duas abas do mesmo perfil compartilham a sessão.
+4. Na área do motorista, salve um relatório em **Financeiro → Ver tendências financeiras**. O segundo estudante só poderá consultar os relatórios vinculados à própria conta.
+5. Saia e use **Esqueci minha senha**. Abra o link da caixa local, defina uma nova senha e entre novamente. Uma sessão anterior da mesma conta perde acesso à API. Ao recarregar uma janela com a sessão antiga, aparece o login.
+
+Para selecionar outra pasta de mensagens, defina `CARCESAR_CAIXA_LOCAL` antes da inicialização. Use o perfil de desenvolvimento apenas com dados fictícios.
+
+### Envio por e-mail
+
+Fora dos perfis de desenvolvimento e teste, o adaptador usa SMTP com STARTTLS obrigatório. Configure no ambiente `CARCESAR_SMTP_HOST`, `CARCESAR_SMTP_PORT` (padrão 587), `CARCESAR_SMTP_USER`, `CARCESAR_SMTP_PASSWORD` e `CARCESAR_REMETENTE`. `CARCESAR_SMTP_AUTH` é verdadeiro por padrão. Para sair do perfil local no PowerShell, use `Remove-Item Env:SPRING_PROFILES_ACTIVE` se a variável estiver definida. O endereço base de recuperação vem de `CARCESAR_URL` ou de `http://127.0.0.1` na porta configurada. Use a mesma origem para abrir o site e o link. A execução acadêmica documentada é em loopback.
+
+### Sessão, confirmação e recuperação
+
+O servidor usa PBKDF2 com salt individual para senhas e códigos de confirmação. O código expira em 15 minutos, aceita cinco erros e pode ser reenviado após um minuto. Um reenvio substitui o código anterior. O link de recuperação contém um token aleatório de 256 bits, expira em 20 minutos e só pode ser usado uma vez. O banco armazena apenas o resumo do token. Os pedidos de recuperação têm a mesma resposta pública para endereços existentes e desconhecidos.
+
+A sessão usa cookie HttpOnly e SameSite=Strict, expira após 30 minutos de inatividade e é substituída no login e na confirmação. Logout encerra a sessão atual. Redefinir a senha revoga as sessões anteriores da mesma conta. Reiniciar o servidor também encerra as sessões em memória. As operações de escrita da API validam a origem do navegador. Até 60 requisições de escrita de acesso por IP são aceitas a cada cinco minutos, excetuando logout. `CARCESAR_COOKIE_SECURE=true` habilita o atributo Secure para HTTPS.
 
 ## Banco e configuração
 
@@ -41,7 +60,7 @@ A base H2 começa vazia. O pacote original veio sem banco de uso. Um arquivo SQL
 
 ## Estado funcional e organização
 
-Acesso, caronas e mensagens ainda usam o estado local do protótipo. O relatório salvo é compartilhado na instância local. Use dados fictícios até a integração de autenticação e propriedade. O roteiro, os atalhos e os controles de simulação continuam visíveis nesta base de comparação e serão retirados ao integrar os fluxos.
+A identidade e os dados iniciais do perfil vêm do servidor. As caronas e mensagens ainda usam armazenamento de navegador separado por identificador de conta, até suas etapas de integração. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
 
 O backend está organizado por contexto. Em `financeiro/`, `dominio` representa e valida o relatório, `aplicacao` define a porta de armazenamento, `infraestrutura` implementa essa porta com JPA e `web` mantém o contrato HTTP usado pelo frontend. Domínio e porta dependem apenas de Java. Os próximos contextos seguem essa direção de dependências conforme seus casos de uso forem implementados.
 

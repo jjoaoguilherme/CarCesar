@@ -1,15 +1,11 @@
 const CC=(()=>{
  const {Repository,empty,assert,direction,destination,stopAddress}=CarCesarDomain;
- const demo=window.CCDemo?.active?window.CCDemo:null;
- const storageKey=demo?.storageKey||'carcesar.data.v1';
+ const demo=null;
+ const who=()=>window.carcesarConta.id;
+ const storageKey='carcesar.data.v2.'+who();
  let stored;
- try{stored=JSON.parse((demo?sessionStorage:localStorage).getItem(storageKey));}catch{}
- const valid=stored?.version===1&&(!demo||stored.demoExamples)&&['vehicles','offers','requests','fuel','receipts','notifications'].every(k=>Array.isArray(stored[k]));
- const repo=new Repository(valid?stored:demo?demo.seed():empty(),d=>{
-   if(demo){try{sessionStorage.setItem(storageKey,JSON.stringify(d));}catch{}}
-   else localStorage.setItem(storageKey,JSON.stringify(d));
- });
- if(demo&&!valid){try{sessionStorage.setItem(storageKey,JSON.stringify(repo.data));}catch{}}
+ try{stored=JSON.parse(localStorage.getItem(storageKey));}catch{}
+ const repo=new Repository(stored?.version===1?stored:empty(),d=>localStorage.setItem(storageKey,JSON.stringify(d)));
  let area='driver',view='',selected='',toast='',step=0,draft={},filters={},search={},offerFilter='Todas',noticeFilter='Não lidas',noticeRide='',noticeStatus='all',month=new Date().toISOString().slice(0,7),day='',csvRows=[];
  function demoSearch(sense='to-campus'){
    const sample=repo.data.offers.find(o=>o.owner!==demo.user&&o.status==='Aberta'&&direction(o)===sense);
@@ -22,8 +18,6 @@ const CC=(()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>(Number(n||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Fortaleza'}).format(new Date());
- // One stable local identity; server authentication will supply an immutable account ID.
- const who=()=>demo?.user||'local-student';
  const mine=()=>repo.data.offers.filter(o=>o.owner===who());
  const vehicles=()=>repo.data.vehicles.filter(v=>v.owner===who()&&!v.removed);
  const dayKey=s=>s?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Fortaleza'}).format(new Date(s.length===10?s+'T12:00:00':s)):'';

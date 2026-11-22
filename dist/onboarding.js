@@ -1,5 +1,5 @@
 // Browser-local onboarding preference; replace with per-account API state on integration.
-const passengerCompletionKey = 'carcesar.onboarding.passenger.v1';
+const passengerCompletionKey = 'carcesar.onboarding.passenger.v2.'+window.carcesarConta.id;
 let passengerStep = 0;
 let passengerCompleted = false;
 let passengerReview = false;

@@ -40,7 +40,7 @@ Os 27 arquivos de interface e as 20 capturas em `docs/referencias/telas/` são a
 | --- | --- |
 | Preliminar | Descrição do domínio, glossário e mapa de histórias acima. Rever os termos com o fluxo de cada etapa e usar o mesmo vocabulário nas telas e no Gherkin. |
 | Estratégico | `modelagem/subdominios.cml` separa os cinco contextos. `modelagem/carcesar.cml` registra o mapa pretendido e as dependências. Os contextos de caronas e financeiro trocam dados através das participações. A comunicação usa eventos para entregar avisos. |
-| Tático | O modelo inicial representa o relatório salvo. Adicionar agregados, entidades, objetos de valor, portas e invariantes ao implementar cada contexto. Por exemplo, Oferta limita o aceite por vagas e versão de preço, e Cobrança controla saldo e confirmação única. |
+| Tático | O modelo representa o relatório salvo e, na etapa 2, o Estudante, seu identificador e a Sessão vinculada à versão de acesso. Adicionar agregados, entidades, objetos de valor, portas e invariantes ao implementar cada contexto. Por exemplo, Oferta limita o aceite por vagas e versão de preço, e Cobrança controla saldo e confirmação única. |
 | Operacional | Entregar cada fatia pelo frontend, adaptador HTTP, caso de uso e adaptador JPA. Manter as regras independentes de Spring, aplicar migrações incrementais e exercitar transações, concorrência e autorização no servidor. |
 
 Abra os dois arquivos juntos com o Context Mapper no VS Code ou no Eclipse. O mapa usa `TO_BE` para identificar as fronteiras previstas. Validar referências, sintaxe e consistência após cada evolução dos modelos.
