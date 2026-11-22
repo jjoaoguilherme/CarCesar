@@ -12,11 +12,12 @@ class MigracaoTest {
     void reabrirArquivoPreservaDadosESoAplicaPrimeiraMigracaoUmaVez(@TempDir Path pasta) throws Exception {
         String url = "jdbc:h2:file:" + pasta.resolve("carcesar").toAbsolutePath();
         Flyway flyway = Flyway.configure().dataSource(url, "sa", "").load();
-        assertEquals(1, flyway.migrate().migrationsExecuted);
+        Flyway.configure().dataSource(url, "sa", "").target("1").load().migrate();
         try (var conexao = DriverManager.getConnection(url, "sa", "");
              var stmt = conexao.createStatement()) {
             stmt.executeUpdate("insert into finance_snapshots(saved_at, report) values (current_timestamp, '{}')");
         }
+        assertEquals(1, flyway.migrate().migrationsExecuted);
         assertEquals(0, flyway.migrate().migrationsExecuted);
         try (var conexao = DriverManager.getConnection(url, "sa", "");
              var stmt = conexao.createStatement();

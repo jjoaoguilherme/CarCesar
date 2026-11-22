@@ -13,13 +13,17 @@ class RelatorioJpa {
     @Column(name = "saved_at", nullable = false)
     private Instant salvoEm;
 
+    @Column(name = "estudante_id")
+    private java.util.UUID dono;
+
     @Lob
     @Column(name = "report", nullable = false)
     private String conteudo;
 
     protected RelatorioJpa() {}
 
-    RelatorioJpa(Instant salvoEm, String conteudo) {
+    RelatorioJpa(java.util.UUID dono, Instant salvoEm, String conteudo) {
+        this.dono = dono;
         this.salvoEm = salvoEm;
         this.conteudo = conteudo;
     }

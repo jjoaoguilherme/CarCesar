@@ -18,6 +18,14 @@
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-crypto</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
     <dependency>
@@ -69,6 +77,10 @@
       </resource>
       <resource>
         <directory>dist</directory>
+        <excludes>
+          <exclude>previa-*</exclude>
+          <exclude>demo.js</exclude>
+        </excludes>
         <targetPath>static</targetPath>
       </resource>
     </resources>

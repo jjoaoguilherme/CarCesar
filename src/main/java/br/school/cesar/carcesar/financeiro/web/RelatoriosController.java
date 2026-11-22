@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.NullNode;
+import br.school.cesar.carcesar.identidade.dominio.Estudante;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.time.Instant;
@@ -34,14 +35,14 @@ class RelatoriosController {
     }
 
     @GetMapping
-    Object ultimo(HttpServletRequest request) {
+    Object ultimo(HttpServletRequest request, @RequestAttribute Estudante estudante) {
         exigirHostLocal(request);
-        return arquivo.ultimo().<Object>map(registro -> registro).orElse(NullNode.getInstance());
+        return arquivo.ultimo(estudante.id()).<Object>map(registro -> registro).orElse(NullNode.getInstance());
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    Map<String, Instant> salvar(HttpServletRequest request) throws IOException {
+    Map<String, Instant> salvar(HttpServletRequest request, @RequestAttribute Estudante estudante) throws IOException {
         exigirHostLocal(request);
         String origem = request.getScheme() + "://" + request.getHeader("Host");
         if (!origem.equals(request.getHeader("Origin"))) {
@@ -59,7 +60,7 @@ class RelatoriosController {
         }
         if (relatorio == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         Instant salvoEm = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-        arquivo.salvar(new RelatoriosSalvos.Registro(salvoEm, relatorio));
+        arquivo.salvar(estudante.id(), new RelatoriosSalvos.Registro(salvoEm, relatorio));
         return Map.of("savedAt", salvoEm);
     }
 

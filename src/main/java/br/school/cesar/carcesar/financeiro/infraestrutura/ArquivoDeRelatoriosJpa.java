@@ -5,6 +5,7 @@ import br.school.cesar.carcesar.financeiro.dominio.Relatorio;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +21,9 @@ class ArquivoDeRelatoriosJpa implements RelatoriosSalvos {
 
     @Override
     @Transactional
-    public void salvar(Registro registro) {
+    public void salvar(UUID dono, Registro registro) {
         try {
-            registros.save(new RelatorioJpa(registro.savedAt(), json.writeValueAsString(registro.report())));
+            registros.save(new RelatorioJpa(dono, registro.savedAt(), json.writeValueAsString(registro.report())));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Falha ao gravar relatório.", e);
         }
@@ -30,8 +31,8 @@ class ArquivoDeRelatoriosJpa implements RelatoriosSalvos {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Registro> ultimo() {
-        return registros.findFirstByOrderByIdDesc().map(row -> {
+    public Optional<Registro> ultimo(UUID dono) {
+        return registros.findFirstByDonoOrderByIdDesc(dono).map(row -> {
             try {
                 return new Registro(row.salvoEm(), json.readValue(row.conteudo(), Relatorio.class));
             } catch (JsonProcessingException e) {
