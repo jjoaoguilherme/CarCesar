@@ -8,7 +8,7 @@ import java.util.UUID;
 public class Estudante {
     private UUID id;
     private String email, nome, matricula, telefone, senha;
-    private boolean confirmado;
+    private boolean confirmado, administrador, bloqueado;
     private long versaoAcesso;
     private String codigo, recuperacao;
     private Instant codigoAte, ultimoCodigo, recuperacaoAte, ultimaRecuperacao;
@@ -18,18 +18,32 @@ public class Estudante {
 
     public Estudante(String email, String nome, String matricula, String telefone, String senhaProtegida) {
         this.email = normalizarEmail(email);
-        this.nome = texto(nome, 150);
-        this.matricula = texto(matricula, 50);
-        String numero = texto(telefone, 25);
         if (!this.email.matches("[a-z0-9._%+\\-]+@cesar\\.school") || this.email.length() > 254)
             throw new IllegalArgumentException("Use seu e-mail do domínio @cesar.school.");
-        if (!this.nome.matches("(?U)\\S+(?:\\s+\\S+)+"))
+        atualizarPerfil(nome, matricula, telefone);
+        this.id = UUID.randomUUID();
+        this.senha = senhaProtegida;
+    }
+
+    public void atualizarPerfil(String nome, String matricula, String telefone) {
+        String completo = texto(nome, 150);
+        String identificacao = texto(matricula, 50);
+        String numero = texto(telefone, 25);
+        if (!completo.matches("(?U)\\S+(?:\\s+\\S+)+"))
             throw new IllegalArgumentException("Informe nome e sobrenome.");
         if (!numero.matches("[+0-9 ().-]+") || !numero.replaceAll("\\D", "").matches("(?:55)?[0-9]{10,11}"))
             throw new IllegalArgumentException("Informe um telefone válido com DDD.");
+        this.nome = completo;
+        this.matricula = identificacao;
         this.telefone = numero.replaceAll("\\D", "");
-        this.id = UUID.randomUUID();
-        this.senha = senhaProtegida;
+    }
+
+    public boolean administrador() { return administrador; }
+    public boolean bloqueado() { return bloqueado; }
+    public void definirBloqueio(boolean novo) { bloqueado = novo; }
+    public void promover() {
+        if (!confirmado || bloqueado) throw new IllegalStateException("É necessária uma conta confirmada e ativa.");
+        administrador = true;
     }
 
     public static String normalizarEmail(String email) {

@@ -41,6 +41,10 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
             Sessao.sair(req);
             return negar(res, 401, "Entre para continuar.");
         }
+        if (estudante.get().bloqueado() && !caminho.equals("/api/acesso/sessao"))
+            return negar(res, 403, "O acesso desta conta está bloqueado.");
+        if (caminho.startsWith("/api/admin/") && !estudante.get().administrador())
+            return negar(res, 403, "Acesso exclusivo da administração.");
         if (!estudante.get().confirmado() && !PENDENTES.contains(caminho))
             return negar(res, 403, "Confirme seu e-mail para continuar.");
         req.setAttribute("estudante", estudante.get());

@@ -43,6 +43,12 @@ public class Acesso {
         return estudante;
     }
 
+    public void promoverAdministrador(String email) {
+        contas.porEmail(Estudante.normalizarEmail(email))
+                .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."))
+                .promover();
+    }
+
     private void enviarCodigo(Estudante estudante) {
         String codigo = "%08d".formatted(sorteio.nextInt(100_000_000));
         estudante.emitirCodigo(senhas.encode(codigo), Instant.now());

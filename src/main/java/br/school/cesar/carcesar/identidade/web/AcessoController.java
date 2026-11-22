@@ -15,8 +15,8 @@ class AcessoController {
     private final Acesso acesso;
     AcessoController(Acesso acesso) { this.acesso = acesso; }
 
-    record Perfil(UUID id, String email, String nome, String matricula, String telefone, boolean confirmado) {
-        static Perfil de(Estudante e) { return new Perfil(e.id(), e.email(), e.nome(), e.matricula(), e.telefone(), e.confirmado()); }
+    record Perfil(UUID id, String email, String nome, String matricula, String telefone, boolean confirmado, boolean administrador, boolean bloqueado) {
+        static Perfil de(Estudante e) { return new Perfil(e.id(), e.email(), e.nome(), e.matricula(), e.telefone(), e.confirmado(), e.administrador(), e.bloqueado()); }
     }
     record Login(String email, String senha) {}
     record Email(String email) {}
