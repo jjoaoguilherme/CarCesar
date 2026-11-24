@@ -49,7 +49,16 @@ O bloqueio vale nas sessões abertas e nos novos logins. O servidor permite cons
 3. Na tela existente de criar carona, selecione o veículo. A referência sugerida vem da compra mais recente desse veículo e pode ser alterada. Depois de publicar, tente remover o veículo ou reduzir sua capacidade abaixo das vagas anunciadas em outra sessão. Cancele a oferta na sessão de origem e repita.
 4. Após arquivar o veículo, consulte a compra em **Abastecimentos**. É possível corrigir ou excluir compras antigas. Para lançar uma nova, selecione um veículo ativo.
 
-A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada conta e os dados anteriores do protótipo continuam no navegador de origem. Até a integração do contexto de Caronas, a oferta completa permanece nesse navegador. A garagem persiste o vínculo da oferta com o veículo e suas vagas para aplicar as restrições entre sessões. Em caso de interrupção durante a publicação ou a liberação do vínculo, reabra o CarCesar no mesmo navegador e entre na área do motorista para retomar a operação.
+A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada conta e os dados anteriores do protótipo continuam no navegador de origem. O H2 mantém as novas ofertas e suas vagas. Ofertas locais criadas até a etapa 4 continuam no navegador original com seus vínculos de garagem.
+
+### Conferir ofertas e pedidos em duas contas
+
+1. Abra uma sessão como motorista e outra em janela privativa como passageiro, com contas confirmadas distintas. Na área do motorista, publique uma ida para um dos campi com data futura, preço por pessoa e um veículo ativo.
+2. Como passageiro, abra **Buscar caronas**. Informe sentido, campus, data e parada, abra a oferta e solicite a vaga. Confira **Pendente** em **Minhas caronas**. No motorista, reabra **Gerenciar** para consultar o pedido e o número de vagas livres.
+3. Desista na janela do passageiro e confira o estado **Cancelada** nas duas sessões. Para uma volta, publique outra oferta com encontro no campus e destino final. O passageiro informa onde quer descer.
+4. Fechar solicitações encerra os pedidos pendentes. Reabrir antes do horário permite novos pedidos. Cancelar encerra a oferta e libera o veículo quando ele já não tem outras ofertas ativas. Após o horário de partida, o servidor encerra os pedidos pendentes ao consultar as caronas.
+
+A busca exibe trajeto, horário, motorista, vagas e preço. O painel de cada estudante inclui somente os pedidos feitos por ele e os recebidos nas próprias ofertas. As ofertas novas recebem pedidos pendentes. A seleção e o aceite definitivo do grupo pertencem à etapa 6.
 
 ### Envio por e-mail
 
@@ -84,7 +93,7 @@ A base H2 começa vazia. O pacote original veio sem banco de uso. Um arquivo SQL
 
 ## Estado funcional e organização
 
-A identidade, o perfil editável, os guias, as decisões administrativas, os veículos e os abastecimentos são persistidos no servidor. As caronas e mensagens ainda usam armazenamento de navegador separado por identificador de conta, até suas etapas de integração. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
+A identidade, o perfil editável, os guias, as decisões administrativas, os veículos e os abastecimentos são persistidos no servidor. Novas ofertas e pedidos ficam no H2 e podem ser consultados em outras sessões. Viagens anteriores e mensagens do protótipo ainda usam o armazenamento local da conta. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
 
 O backend está organizado por contexto. Em `financeiro/`, `dominio` representa e valida o relatório, `aplicacao` define a porta de armazenamento, `infraestrutura` implementa essa porta com JPA e `web` mantém o contrato HTTP usado pelo frontend. Domínio e porta dependem apenas de Java. Os próximos contextos seguem essa direção de dependências conforme seus casos de uso forem implementados.
 

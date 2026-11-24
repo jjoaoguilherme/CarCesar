@@ -111,7 +111,7 @@ async function entrarNaArea(conta) {
   window.carcesarConta = conta;
   await carregarScript('guias');
   if (!conta.bloqueado) await carregarGuias();
-  for (const nome of ['onboarding','driver-onboarding','profile','domain','garagem','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
+  for (const nome of ['onboarding','driver-onboarding','profile','domain','garagem','caronas','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
     await carregarScript(nome);
   areaCarregada = true;
   route();
@@ -253,8 +253,14 @@ async function route() {
   if(contaAtual.bloqueado){ CC.abrirRestrito(); return; }
   const rota = location.hash;
   const telaGaragem = ['veiculos','abastecimentos','criar','editar','ofertas','financeiro','tendencias-financeiras'];
-  if (telaGaragem.includes(rota.slice(1).split(/[/?]/)[0])) {
-    try {await Garagem.carregar(CC.repo);}
+  const destino=rota.slice(1).split(/[/?]/)[0];
+  const usaGaragem=telaGaragem.includes(destino);
+  const usaCaronas=['criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem'].includes(destino);
+  if (usaGaragem||usaCaronas) {
+    try {
+      if(usaGaragem)await Garagem.carregar(CC.repo);
+      if(usaCaronas)await Caronas.carregar(CC.repo);
+    }
     catch (erro) {
       if (location.hash !== rota) return;
       openAreas(false,false);

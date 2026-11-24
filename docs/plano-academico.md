@@ -68,6 +68,12 @@ As capturas da etapa documentam o [perfil editável](referencias/telas/etapa-3/p
 
 O contexto Garagem mantém as vagas comprometidas por veículo e oferta. A edição verifica a maior quantidade anunciada entre as ofertas ativas. O servidor serializa gravações da mesma conta e verifica a titularidade antes de alterar veículos, compras ou vínculos. A oferta guarda a cópia do veículo e a referência de combustível escolhida. A etapa 5 levará a oferta completa ao servidor. Os cenários Cucumber exercitam o isolamento, a manutenção do histórico e os conflitos entre sessões. As telas da etapa estão em [Veículos](referencias/telas/etapa-4/veiculos.png) e [Abastecimentos](referencias/telas/etapa-4/abastecimentos.png).
 
+### Ofertas e pedidos na etapa 5
+
+Uma **oferta** representa um trecho com horário, veículo e preço por pessoa. Um **pedido de vaga** registra a parada do passageiro e o preço vigente em centavos. O motorista publica ida e volta separadamente. O passageiro informa embarque na ida e desembarque na volta. O servidor obtém a identidade da sessão e a identificação do veículo na garagem.
+
+A oferta e seus pedidos formam um agregado no CML. O servidor serializa mudanças no mesmo trecho e impede pedidos ativos duplicados. Fechar, vencer ou cancelar altera os pedidos correspondentes na mesma transação. O cenário Cucumber cobre dois pedidos pendentes para uma vaga, desistência, fechamento, reabertura, vencimento e liberação do veículo. As capturas mostram a [gestão da oferta](referencias/telas/etapa-5/gestao-da-oferta.png) e o [pedido do passageiro](referencias/telas/etapa-5/pedido-pendente.png).
+
 ## Etapas e critérios de verificação
 
 Cada etapa requer aprovação explícita. Ao concluir uma etapa, mostrar o resultado, os testes e os passos para conferência. Registrar os commits após a aprovação. O push depende da configuração do remoto.

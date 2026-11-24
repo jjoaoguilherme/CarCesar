@@ -5,7 +5,7 @@ const CC=(()=>{
  const storageKey='carcesar.data.v2.'+who();
  let stored;
  try{stored=JSON.parse(localStorage.getItem(storageKey));}catch{}
- const repo=new Repository(stored?.version===1?{...stored,vehicles:[],fuel:[]}:empty(),d=>localStorage.setItem(storageKey,JSON.stringify({...d,vehicles:stored?.vehicles||[],fuel:stored?.fuel||[]})));
+ const repo=new Repository(stored?.version===1?{...stored,vehicles:[],fuel:[]}:empty(),d=>localStorage.setItem(storageKey,JSON.stringify({...d,offers:d.offers.filter(o=>!o.servidor),requests:d.requests.filter(r=>!r.servidor),vehicles:stored?.vehicles||[],fuel:stored?.fuel||[]})));
  let area='driver',view='',selected='',toast='',step=0,draft={},filters={},search={},offerFilter='Todas',noticeFilter='Não lidas',noticeRide='',noticeStatus='all',month=new Date().toISOString().slice(0,7),day='',csvRows=[];
  function demoSearch(sense='to-campus'){
    const sample=repo.data.offers.find(o=>o.owner!==demo.user&&o.status==='Aberta'&&direction(o)===sense);
@@ -33,6 +33,7 @@ const CC=(()=>{
  const emptyState=(t,d,a='')=>`<div class="cc-empty"><div class="cc-empty-symbol">↗</div><h3>${t}</h3><p>${d}</p>${a}</div>`;
  const panel=(t,b)=>`<section class="cc-panel"><div class="cc-panel-title"><h3>${t}</h3></div>${b}</section>`;
  const split=(a,b)=>`<div class="cc-split">${a}${b}</div>`;
+ const pedidoRemoto=id=>repo.data.requests.find(r=>r.id===id&&r.servidor);
  const getOffer=()=>repo.data.offers.find(o=>o.id===selected);
  const metric=(l,v,n='')=>`<div class="cc-metric"><span>${l}</span><strong>${v}</strong><small>${n}</small></div>`;
  const directionName=o=>direction(o)==='from-campus'?'Volta do campus':'Ida ao campus';
@@ -183,7 +184,7 @@ const CC=(()=>{
  function readPaymentTerms(data){
    return CarCesarDomain.paymentTerms(data.paymentMode,{key:data.pixKey,name:data.pixName,city:data.pixCity});
  }
- function offerForm(){const old=getOffer();if(selected&&(!old||old.owner!==who()))return missing();const hasActive=old&&repo.data.requests.some(r=>r.offer===old.id&&['Pendente','Aceita'].includes(r.status));if(step===1&&!vehicles().length)return emptyState('Primeiro, seu veículo','Cadastre um veículo para informar as vagas e continuar.',link('veiculos?return=criar','Cadastrar veículo',true));const labels=['Trajeto','Vagas e condições','Revisão'];let body='';if(step===0)body=`${directionPicker(direction(draft),'offer-direction')}<p class="cc-muted">Cada trecho tem horário, vagas e preço próprios. Para oferecer ida e volta, publique duas caronas.</p><div class="cc-grid">${select('campus',direction(draft)==='from-campus'?'Campus de saída':'Campus de destino',campusOptions,draft.campus||'','required')}${input('origin',direction(draft)==='from-campus'?'Ponto de encontro no campus':'Endereço de saída',draft.origin||'','text',direction(draft)==='from-campus'?'required placeholder="Ex.: portaria principal, rua e número"':'required placeholder="Endereço e referência"')}${direction(draft)==='from-campus'?input('destination','Destino final da volta',draft.destination||'','text','required placeholder="Bairro, endereço ou ponto de referência"'):''}${input('date','Data',draft.date||today(),'date',`required min="${today()}"`)}${input('time',direction(draft)==='from-campus'?'Horário de saída do campus':'Horário de saída',draft.time||'','time','required')}</div>${coordinates('origin',draft.originPoint,direction(draft)==='from-campus'?'Marcar encontro no campus':'Marcar origem no mapa')}${coordinates('destination',draft.destinationPoint,direction(draft)==='from-campus'?'Marcar destino final da volta':'Marcar destino no campus')}`;else if(step===1)body=`<div class="cc-grid">${select('vehicle','Veículo',vehicleOptions(),draft.vehicle)}${input('seats','Vagas para passageiros',draft.seats||1,'number','required min="1" max="20" step="1"')}${input('price','Preço por passageiro neste trecho (R$)',draft.price||'','number',`required min="0.01" step="0.01" ${hasActive?'readonly':''}`)}${select('approval','Confirmação',[['Manual','Aprovação manual'],['Automática','Confirmação automática']],draft.approval||'Manual')}${input('fuelPrice','Referência de combustível (R$/L)',draft.fuelPrice??referenciaDoVeiculo(draft.vehicle),'number','min="0.01" step="0.01"')}</div><p class="cc-muted">As vagas não incluem você.</p>${!old?paymentFields(draft):''}${hasActive?'<p class="cc-muted">Para mudar um valor, abra o pedido pendente em Gestão de caronas.</p>':''}`;else {const v=vehicles().find(v=>v.id===draft.vehicle);body=`${summary({...draft,price:Math.round(draft.price*100),id:selected})}<p><strong>Pagamento:</strong> ${paymentLabel(draft)}</p><p><strong>${esc(draft.origin)} → ${esc(destination(draft))}</strong></p><p>${esc(v?.model)} · ${esc(v?.plate)}</p>${map(draft.originPoint,draft.route)}<div class="cc-callout">${draft.route?`Percurso previsto: ${draft.route.km.toFixed(1)} km · Combustível: ${draft.fuelPrice&&v?.consumption?money(Math.round(draft.route.km/v.consumption*draft.fuelPrice*100)):'referência do litro pendente'}. Receita com todas as vagas: ${money(Math.round(draft.price*100)*draft.seats)}.`:'Distância e custo ainda não calculados. Você pode publicar com os endereços e conferir o percurso antes da partida.'}</div>${button('draft-route','Calcular percurso e combustível')}<p class="cc-muted">Estimativas não incluem trânsito, pedágios ou outros custos.</p>`;}return `<div class="cc-steps">${labels.map((l,i)=>`<span class="${i===step?'current':''}">${i+1} ${l}</span>`).join('')}</div>${panel(labels[step],form('offer',`${body}${step?button('wizard-back','← Voltar'):''}`,step===2?(selected?'Salvar oferta':'Publicar carona'):'Continuar',selected))}`;}
+ function offerForm(){const old=getOffer();if(selected&&(!old||old.owner!==who()))return missing();const hasActive=old&&repo.data.requests.some(r=>r.offer===old.id&&['Pendente','Aceita'].includes(r.status));if(step===1&&!vehicles().length)return emptyState('Primeiro, seu veículo','Cadastre um veículo para informar as vagas e continuar.',link('veiculos?return=criar','Cadastrar veículo',true));const labels=['Trajeto','Vagas e condições','Revisão'];let body='';if(step===0)body=`${directionPicker(direction(draft),'offer-direction')}<p class="cc-muted">Cada trecho tem horário, vagas e preço próprios. Para oferecer ida e volta, publique duas caronas.</p><div class="cc-grid">${select('campus',direction(draft)==='from-campus'?'Campus de saída':'Campus de destino',campusOptions,draft.campus||'','required')}${input('origin',direction(draft)==='from-campus'?'Ponto de encontro no campus':'Endereço de saída',draft.origin||'','text',direction(draft)==='from-campus'?'required placeholder="Ex.: portaria principal, rua e número"':'required placeholder="Endereço e referência"')}${direction(draft)==='from-campus'?input('destination','Destino final da volta',draft.destination||'','text','required placeholder="Bairro, endereço ou ponto de referência"'):''}${input('date','Data',draft.date||today(),'date',`required min="${today()}"`)}${input('time',direction(draft)==='from-campus'?'Horário de saída do campus':'Horário de saída',draft.time||'','time','required')}</div>${coordinates('origin',draft.originPoint,direction(draft)==='from-campus'?'Marcar encontro no campus':'Marcar origem no mapa')}${coordinates('destination',draft.destinationPoint,direction(draft)==='from-campus'?'Marcar destino final da volta':'Marcar destino no campus')}`;else if(step===1)body=`<div class="cc-grid">${select('vehicle','Veículo',vehicleOptions(),draft.vehicle)}${input('seats','Vagas para passageiros',draft.seats||1,'number','required min="1" max="20" step="1"')}${input('price','Preço por passageiro neste trecho (R$)',draft.price||'','number',`required min="0.01" step="0.01" ${hasActive?'readonly':''}`)}${input('fuelPrice','Referência de combustível (R$/L)',draft.fuelPrice??referenciaDoVeiculo(draft.vehicle),'number','min="0.01" step="0.01"')}</div><p class="cc-muted">As vagas não incluem você.</p>${!old?paymentFields(draft):''}${hasActive?'<p class="cc-muted">Para mudar um valor, abra o pedido pendente em Gestão de caronas.</p>':''}`;else {const v=vehicles().find(v=>v.id===draft.vehicle);body=`${summary({...draft,price:Math.round(draft.price*100),id:selected})}<p><strong>Pagamento:</strong> ${paymentLabel(draft)}</p><p><strong>${esc(draft.origin)} → ${esc(destination(draft))}</strong></p><p>${esc(v?.model)} · ${esc(v?.plate)}</p>${map(draft.originPoint,draft.route)}<div class="cc-callout">${draft.route?`Percurso previsto: ${draft.route.km.toFixed(1)} km · Combustível: ${draft.fuelPrice&&v?.consumption?money(Math.round(draft.route.km/v.consumption*draft.fuelPrice*100)):'referência do litro pendente'}. Receita com todas as vagas: ${money(Math.round(draft.price*100)*draft.seats)}.`:'Distância e custo ainda não calculados. Você pode publicar com os endereços e conferir o percurso antes da partida.'}</div>${button('draft-route','Calcular percurso e combustível')}<p class="cc-muted">Estimativas não incluem trânsito, pedágios ou outros custos.</p>`;}return `<div class="cc-steps">${labels.map((l,i)=>`<span class="${i===step?'current':''}">${i+1} ${l}</span>`).join('')}</div>${panel(labels[step],form('offer',`${body}${step?button('wizard-back','← Voltar'):''}`,step===2?(selected?'Salvar oferta':'Publicar carona'):'Continuar',selected))}`;}
  const resultText=value=>value===null?'Sem estimativa':value===0?'Empate':value>0?'Lucro de '+money(value):'Prejuízo de '+money(-value);
  function viability(o){
    const estimate=repo.tripEstimate(o);
@@ -215,7 +216,7 @@ const CC=(()=>{
    const rows=repo.data.requests.filter(r=>r.offer===o.id&&!selectedIds.has(r.id)).sort((a,b)=>Number(b.status==='Pendente')-Number(a.status==='Pendente'));
    return rows.length?rows.map(r=>{
      const pending=r.status==='Pendente'&&o.status==='Aberta';
-     const forecast=pending?repo.tripEstimate(o,r):null;
+     const forecast=pending&&!o.servidor?repo.tripEstimate(o,r):null;
      return `<article class="cc-row cc-request-row"><div>
        <h4>${esc(r.name||'Estudante')}</h4><p>${stopLabel(o)}: ${esc(stopAddress(r))}</p>
        <p>${r.status==='Aceita'?'Preço confirmado':'Preço do pedido'}: <strong>${money(repo.priceFor(r,o))}</strong></p>
@@ -225,8 +226,8 @@ const CC=(()=>{
          <span>${resultText(forecast.result)} com o preço atual</span>
          <span>Preço mínimo para ter lucro: <strong>${money(forecast.minimum)}</strong></span></div>`:''}
        ${r.status==='Aceita'?`<div class="cc-actions">${chatLink(r.id)}</div>`:''}
-       ${pending?`<div class="cc-actions">${selected.length<repo.free(o)?button('accept','Selecionar para a rota',r.id,'primary'):''}${button('reject','Recusar',r.id)}
-         ${button('change-price','Alterar preço',r.id)}</div>`:''}</article>`;
+       ${pending?`<div class="cc-actions">${!o.servidor&&selected.length<repo.free(o)?button('accept','Selecionar para a rota',r.id,'primary'):''}${button('reject','Recusar',r.id)}
+         ${o.servidor?'':button('change-price','Alterar preço',r.id)}</div>`:''}</article>`;
    }).join(''):emptyState('Nenhum pedido por enquanto','As solicitações de participação aparecerão aqui.');
  }
  function routePanel(o,showMap=true){
@@ -254,7 +255,7 @@ const CC=(()=>{
    const confirmed=repo.confirmed(o.id).length;
    const stages=['Solicitações abertas','Preparar partida','Em viagem','Concluída'];
    const current=['Aberta','Fechada','Em andamento','Concluída'].indexOf(o.status);
-   const next=current===1?link('viagem/'+o.id,'Preparar partida',true):
+   const next=o.servidor?'':current===1?link('viagem/'+o.id,'Preparar partida',true):
      current===2?link('viagem/'+o.id,'Acompanhar viagem',true):
      current===3?link('viagem/'+o.id,'Ver viagem',true):'';
    const editable=current===0||current===1;
@@ -262,13 +263,16 @@ const CC=(()=>{
      href="#gerenciar/${esc(o.id)}?tab=${encodeURIComponent(option)}">${option}</a>`).join('');
    const offersActions=`<div class="cc-actions">
      ${current===0?button('close','Fechar solicitações',o.id):''}
-     ${current===1?button('reopen','Reabrir solicitações',o.id):''}
+     ${current===1&&new Date(o.date+'T'+o.time)>new Date()?button('reopen','Reabrir solicitações',o.id):''}
      ${editable?button('cancel-offer','Cancelar oferta',o.id,'cc-button danger'):''}</div>`;
    const requests=panel('Solicitações de participação',
-     `${current===0&&pending?'<p class="cc-muted">Ordene por proximidade ou menor desvio antes de escolher.</p>'+button('recommend','Ordenar pedidos pela rota',o.id):''}
-       ${editable?viability(o):''}${requestRows(o)}`);
+     `${current===0&&pending&&!o.servidor?'<p class="cc-muted">Ordene por proximidade ou menor desvio antes de escolher.</p>'+button('recommend','Ordenar pedidos pela rota',o.id):''}
+       ${editable&&!o.servidor?viability(o):''}${requestRows(o)}`);
    let content;
-   if(tab==='Solicitações')content=split(requests,selectionPanel(o));
+   if(o.servidor){
+     const trajeto=panel('Paradas do trajeto',map(o.originPoint,o.route)+'<p>'+esc(o.origin)+' → '+esc(destination(o))+'</p>');
+     content=tab==='Rota'?trajeto:tab==='Solicitações'?requests:split(requests,trajeto);
+   }else if(tab==='Solicitações')content=split(requests,selectionPanel(o));
    else if(tab==='Rota')content=split(panel('O caminho da carona',routePanel(o)),selectionPanel(o));
    else content=split(requests,`<div>${selectionPanel(o)}${panel('Paradas do trajeto',routePanel(o,false))}</div>`);
    return `${link('ofertas','← Minhas ofertas')}
@@ -276,7 +280,7 @@ const CC=(()=>{
        <div class="cc-toolbar"><div>${directionBadge(o)} ${badge(o.status)}</div><span>${date(o.date)} · ${esc(o.time)}</span></div>
        <h2>${esc(o.origin)} → ${esc(destination(o))}</h2>
        <p class="cc-muted">Pagamento: ${paymentLabel(o)}</p>
-       <div class="cc-actions">${editable?link('editar/'+o.id,'Editar oferta'):''}${editable?button('payment-terms','Alterar forma de pagamento',o.id):''}${next}</div>
+       <div class="cc-actions">${editable?link('editar/'+o.id,'Editar oferta'):''}${editable&&!o.servidor?button('payment-terms','Alterar forma de pagamento',o.id):''}${next}</div>
      </section>
      ${current<0?'':`<ol class="cc-manage-stages" aria-label="Etapas da carona">${stages.map((stage,i)=>
        `<li ${i===current?'aria-current="step"':''} class="${i<current?'done':''}"><span>${i+1}</span>${stage}</li>`).join('')}</ol>`}
@@ -286,6 +290,7 @@ const CC=(()=>{
  }
  function liveTripPage(){
    const offer=getOffer();
+   if(offer?.servidor)return offer.owner===who()?management():detail();
    if(offer&&(offer.liveTrip||['Fechada','Em andamento'].includes(offer.status)))
      return (demo&&offer.demoPassengerJourney?`<section class="cc-demo-controls"><strong>Controles da demonstração</strong>
        <p>Use estes atalhos para testar o que aconteceria no outro perfil.</p><div class="cc-actions">
@@ -296,7 +301,7 @@ const CC=(()=>{
    return trip();
  }
  function tripsPage(){
-   const rows=repo.data.offers.filter(o=>o.owner===who()&&
+   const rows=repo.data.offers.filter(o=>!o.servidor).filter(o=>o.owner===who()&&
      (['Fechada','Em andamento'].includes(o.status)||o.liveTrip&&o.status==='Concluída')||
      repo.confirmed(o.id).some(r=>r.user===who())&&
        (o.status==='Em andamento'||o.liveTrip&&o.status==='Concluída'));
@@ -747,11 +752,11 @@ const CC=(()=>{
    }
    break;
  }
- case 'reject':confirmAction('Recusar solicitação?','O estudante poderá procurar outra carona.',()=>repo.decide(who(),id,false));break;
- case 'withdraw':confirmAction('Desistir da carona?','Se confirmada, sua vaga será liberada.',async()=>{repo.withdraw(who(),id);await refreshRoute(repo.data.requests.find(r=>r.id===id).offer);});break;
- case 'close':confirmAction('Fechar solicitações?','Pedidos pendentes serão encerrados. Confirmados permanecem na viagem.',()=>repo.transition(who(),id,'Fechada'));break;
- case 'reopen':repo.transition(who(),id,'Aberta');message('Novas solicitações abertas.');break;
- case 'cancel-offer':confirmAction('Cancelar carona?','Os participantes serão informados. A oferta não poderá ser iniciada.',()=>encerrarUso(id,()=>repo.transition(who(),id,'Cancelada')));break;
+ case 'reject':confirmAction('Recusar solicitação?','O estudante poderá procurar outra carona.',()=>pedidoRemoto(id)?Caronas.finalizar(repo,pedidoRemoto(id),'recusar'):repo.decide(who(),id,false));break;
+ case 'withdraw':confirmAction('Desistir da carona?','Se confirmada, sua vaga será liberada.',async()=>{if(pedidoRemoto(id))return Caronas.finalizar(repo,pedidoRemoto(id),'desistir');repo.withdraw(who(),id);await refreshRoute(repo.data.requests.find(r=>r.id===id).offer);});break;
+ case 'close':confirmAction('Fechar solicitações?','Pedidos pendentes serão encerrados. Confirmados permanecem na viagem.',()=>getOffer()?.servidor?Caronas.situacao(repo,id,'Fechada'):repo.transition(who(),id,'Fechada'));break;
+ case 'reopen':if(getOffer()?.servidor)await Caronas.situacao(repo,id,'Aberta');else repo.transition(who(),id,'Aberta');message('Novas solicitações abertas.');break;
+ case 'cancel-offer':confirmAction('Cancelar carona?','Os participantes serão informados. A oferta não poderá ser iniciada.',()=>getOffer()?.servidor?Caronas.situacao(repo,id,'Cancelada'):encerrarUso(id,()=>repo.transition(who(),id,'Cancelada')));break;
  case 'draft-route':draft.route=await calculate([draft.originPoint,draft.destinationPoint]);message('Percurso calculado. Confira os valores antes de publicar.');break;
  case 'driver-route': {
    const o=getOffer();
@@ -791,8 +796,8 @@ const CC=(()=>{
    ()=>repo.beginTrip(who(),id,data));break;
  case 'live-finish':confirmAction('Finalizar viagem?','O pagamento será aberto para todos os passageiros que embarcaram.',
    ()=>encerrarUso(id,()=>repo.finishTrip(who(),id,data.actualKm)));break;
- case 'search':search={...search,...data,submitted:true,point:point(data,'boarding')};render();break;
- case 'request':assert(profileData.name&&profileData.phone,'Complete nome e telefone no perfil antes de solicitar.');repo.request(who(),id,data.boarding,point(data,'boarding'),profileData.name,profileData.phone);invalidateRoute(id);location.hash='minhas-caronas';break;
+ case 'search':await Caronas.carregar(repo);search={...search,...data,submitted:true,point:point(data,'boarding')};render();break;
+ case 'request':assert(profileData.name&&profileData.phone,'Complete nome e telefone no perfil antes de solicitar.');if(getOffer()?.servidor){await Caronas.solicitar(id,data.boarding,point(data,'boarding'),f.dataset.operacao??=crypto.randomUUID());}else{repo.request(who(),id,data.boarding,point(data,'boarding'),profileData.name,profileData.phone);invalidateRoute(id);}location.hash='minhas-caronas';break;
  case 'vehicle':await Garagem.salvarVeiculo(repo,data,id,f.dataset.operacao??=crypto.randomUUID());document.querySelector('#cc-dialog').close();if(location.hash.includes('return=criar'))location.hash='criar';else message('Veículo salvo.');break;
  case 'fuel':await Garagem.salvarCompra(repo,data,id,f.dataset.operacao??=crypto.randomUUID());document.querySelector('#cc-dialog').close();message('Abastecimento salvo.');break;
  case 'change-price':repo.changePendingPrice(who(),id,data.price);document.querySelector('#cc-dialog').close();message('Preço atualizado. O passageiro foi avisado.');break;
@@ -810,7 +815,7 @@ const CC=(()=>{
  case 'receipt':repo.receipt(who(),data.request,data.amount,data.date,id||undefined);document.querySelector('#cc-dialog').close();message('Recebimento salvo.');break;
  case 'offer':if(step===0){draft={...draft,...data,direction:direction(draft),destination:direction(draft)==='from-campus'?data.destination:data.campus,originPoint:point(data,'origin'),destinationPoint:point(data,'destination'),route:null};assert(new Date(`${draft.date}T${draft.time}`)>new Date(),'Escolha data e horário futuros.');step=1;render();}else if(step===1){const v=vehicles().find(v=>v.id===data.vehicle);assert(v,'Selecione um veículo.');assert(+data.seats<=v.capacity&&Number.isInteger(+data.seats),'As vagas devem respeitar a capacidade.');const {pixKey,pixName,pixCity,...values}=data;
    const terms=id?{}:readPaymentTerms(data);
-   draft={...draft,...values,...terms};step=2;render();}else{assert(profileData.name&&profileData.phone,'Complete nome e telefone no perfil antes de publicar.');const o=await Garagem.publicar(repo,{...draft,driverName:profileData.name,driverPhone:profileData.phone},id||undefined);location.hash='gerenciar/'+o.id;}break;
+   draft={...draft,...values,...terms,approval:'Manual'};step=2;render();}else{assert(profileData.name&&profileData.phone,'Complete nome e telefone no perfil antes de publicar.');const antigo=id&&!getOffer()?.servidor;const chave=f.dataset.operacao??=crypto.randomUUID();const destino=antigo?(await Garagem.publicar(repo,{...draft,driverName:profileData.name,driverPhone:profileData.phone},id)).id:await Caronas.publicar(draft,id,chave);location.hash='gerenciar/'+destino;}break;
  case 'start':confirmAction('Iniciar viagem?','A previsão e os parâmetros de combustível serão preservados. Novos pedidos e desistências ficam encerrados.',()=>repo.transition(who(),id,'Em andamento',data));break;
  case 'finish':{const present=new FormData(f).getAll('present');confirmAction('Concluir viagem?','Confira distância e presenças. Somente quem viajou terá cobrança.',()=>encerrarUso(id,()=>repo.transition(who(),id,'Concluída',{...data,present})));break;}
  case 'cost':repo.transaction(()=>{const o=repo.data.offers.find(o=>o.id===id&&o.owner===who());assert(o?.status==='Concluída','Viagem indisponível.');['actualKm','consumption','fuelPrice'].forEach(k=>{assert(Number.isFinite(+data[k])&&+data[k]>0,'Preencha valores positivos.');o[k]=+data[k];});});message('Estimativa atualizada. Previsão original preservada.');break;

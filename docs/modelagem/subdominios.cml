@@ -9,6 +9,29 @@ Domain MobilidadeEstudantil {
 
 BoundedContext Caronas implements GestaoDeCaronas {
     domainVisionStatement = "Gerir a oferta, os pedidos, o planejamento, a viagem e a avaliação das participações."
+    Aggregate OfertasDeCarona {
+        Entity Oferta {
+            aggregateRoot
+            String identificador
+            String motorista
+            String sentido
+            String origem
+            String campus
+            String destino
+            Date horarioDePartida
+            int vagas
+            long precoEmCentavos
+            String situacao
+            - List<PedidoDeVaga> pedidos
+        }
+        Entity PedidoDeVaga {
+            String identificador
+            String passageiro
+            String parada
+            long precoSolicitadoEmCentavos
+            String situacao
+        }
+    }
 }
 BoundedContext Identidade implements AcessoAcademico {
     domainVisionStatement = "Identificar o estudante e controlar o acesso e o progresso dos guias por conta."

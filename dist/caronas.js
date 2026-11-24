@@ -1,0 +1,48 @@
+const Caronas = (()=>{
+  async function api(caminho='', metodo='GET', dados, chave) {
+    const headers={};
+    if(chave)headers['Idempotency-Key']=chave;
+    if(dados)headers['Content-Type']='application/json';
+    const r=await fetch('/api/caronas'+caminho,{method:metodo,cache:'no-store',headers,body:dados?JSON.stringify(dados):undefined});
+    if(!r.ok){
+      if(r.status===401||r.status===403)await conferirSessao();
+      throw Error((await r.json().catch(()=>({}))).message||'Não foi possível concluir a operação.');
+    }
+    if(r.status!==204)return r.json().catch(()=>null);
+  }
+  function oferta(o){
+    const v=o.veiculo;
+    return {...o.detalhes,id:o.id,owner:o.dono,driverName:o.nome,status:o.situacao,price:o.centavos,
+      direction:o.sentido,origin:o.origem,campus:o.campus,destination:o.destino,date:o.data,time:o.hora.slice(0,5),
+      seats:o.vagas,originPoint:o.origemPonto,destinationPoint:o.destinoPonto,paymentMode:o.pagamento,approval:'Manual',
+      vehicleSnapshot:v?{model:v.modelo,color:v.cor,plate:v.placa,consumption:v.consumo}:null,servidor:true};
+  }
+  let consulta=0;
+  async function carregar(repo){
+    const vez=++consulta;
+    const painel=await api();
+    if(vez!==consulta)return;
+    const ofertas=painel.ofertas.map(oferta);
+    const porId=new Map(ofertas.map(o=>[o.id,o]));
+    const pedidos=painel.pedidos.map(p=>{
+      const o=porId.get(p.offer),volta=o.direction==='from-campus';
+      return {...p,boarding:volta?o.origin:p.parada,dropoff:volta?p.parada:null,stopKind:volta?'dropoff':'pickup',servidor:true};
+    });
+    repo.data.offers=[...repo.data.offers.filter(o=>!o.servidor),...ofertas];
+    repo.data.requests=[...repo.data.requests.filter(r=>!r.servidor),...pedidos];
+  }
+  async function publicar(dados,id,chave){
+    const entrada={...dados,fuelPrice:dados.fuelPrice||null};
+    return api(id?'/'+id:'',id?'PUT':'POST',entrada,chave);
+  }
+  async function situacao(repo,id,estado){
+    await api('/'+id+'/situacao/'+estado,'PUT');
+    await carregar(repo);
+  }
+  async function finalizar(repo,pedido,acao){
+    await api('/'+pedido.offer+'/pedidos/'+pedido.id+'/'+acao,'PUT');
+    await carregar(repo);
+  }
+  const solicitar=(id,parada,ponto,chave)=>api('/'+id+'/pedidos','POST',{parada,ponto},chave);
+  return {carregar,publicar,situacao,solicitar,finalizar};
+})();
