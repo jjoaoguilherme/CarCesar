@@ -32,8 +32,11 @@ class GaragemJpa implements RegistrosDeGaragem {
     public void adicionar(Abastecimento a) { em.persist(a); }
     public void excluir(Abastecimento a) { em.remove(a); }
     public int vagasEmUso(UUID veiculo) {
-        return em.createQuery("select coalesce(max(vagas),0) from UsoDeVeiculo where veiculo=:id",Integer.class)
+        int anteriores = em.createQuery("select coalesce(max(vagas),0) from UsoDeVeiculo where veiculo=:id",Integer.class)
                 .setParameter("id",veiculo).getSingleResult();
+        int atuais = em.createQuery("select coalesce(max(vagas),0) from Oferta where veiculo=:id and situacao in ('Aberta','Fechada')",Integer.class)
+                .setParameter("id",veiculo).getSingleResult();
+        return Math.max(anteriores,atuais);
     }
     public void vincular(UUID dono, UUID oferta, UUID veiculo, int vagas) {
         var uso = em.find(UsoDeVeiculo.class,oferta);

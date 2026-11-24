@@ -1,0 +1,44 @@
+package br.school.cesar.carcesar.caronas.web;
+
+import br.school.cesar.carcesar.caronas.aplicacao.Caronas;
+import br.school.cesar.carcesar.caronas.dominio.Oferta;
+import br.school.cesar.carcesar.garagem.dominio.Veiculo;
+import br.school.cesar.carcesar.identidade.dominio.Estudante;
+import java.util.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+
+@RestController @RequestMapping("/api/caronas")
+class CaronasController {
+    private final Caronas caronas;
+    CaronasController(Caronas caronas){this.caronas=caronas;}
+    @GetMapping Caronas.Painel listar(@RequestAttribute Estudante estudante){return caronas.consultar(estudante.id());}
+    @PostMapping @ResponseStatus(HttpStatus.CREATED)
+    UUID publicar(@RequestAttribute Estudante estudante,@RequestHeader("Idempotency-Key") UUID chave,@RequestBody Oferta.Dados dados){
+        return caronas.salvar(estudante.id(),chave,dados,true);
+    }
+    @PutMapping("/{id}") UUID editar(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestBody Oferta.Dados dados){
+        return caronas.salvar(estudante.id(),id,dados,false);
+    }
+    @PutMapping("/{id}/situacao/{situacao}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void mudar(@RequestAttribute Estudante estudante,@PathVariable UUID id,@PathVariable String situacao){
+        caronas.mudar(estudante.id(),id,situacao);
+    }
+    record Solicitacao(String parada,Oferta.Ponto ponto){}
+    @PostMapping("/{id}/pedidos") @ResponseStatus(HttpStatus.CREATED)
+    void solicitar(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestHeader("Idempotency-Key") UUID chave,@RequestBody Solicitacao dados){
+        caronas.solicitar(estudante.id(),id,chave,dados.parada(),dados.ponto());
+    }
+    @PutMapping("/{oferta}/pedidos/{id}/{acao:desistir|recusar}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void finalizar(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@PathVariable UUID id,@PathVariable String acao){
+        caronas.finalizar(estudante.id(),oferta,id,acao.equals("desistir"));
+    }
+    @ExceptionHandler(NoSuchElementException.class) @ResponseStatus(HttpStatus.NOT_FOUND)
+    Map<String,String> ausente(){return Map.of("message","Registro indisponível.");}
+    @ExceptionHandler(IllegalArgumentException.class) @ResponseStatus(HttpStatus.BAD_REQUEST)
+    Map<String,String> invalido(RuntimeException e){return Map.of("message",e.getMessage());}
+    @ExceptionHandler({Oferta.Conflito.class,Veiculo.EmUso.class}) @ResponseStatus(HttpStatus.CONFLICT)
+    Map<String,String> conflito(RuntimeException e){return Map.of("message",e.getMessage());}
+    @ExceptionHandler(Caronas.AcessoRestrito.class) @ResponseStatus(HttpStatus.FORBIDDEN)
+    Map<String,String> restrito(){return Map.of("message","Acesso restrito.");}
+}

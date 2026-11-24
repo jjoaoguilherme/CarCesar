@@ -1,0 +1,100 @@
+package br.school.cesar.carcesar.caronas.dominio;
+
+import br.school.cesar.carcesar.garagem.dominio.Veiculo;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+
+@Entity
+public class Oferta {
+    @Id private UUID id;
+    @Version private Long versao;
+    private UUID dono, veiculo;
+    private int vagas;
+    private long preco;
+    private String situacao, nome;
+    private LocalDateTime partida;
+    @JdbcTypeCode(SqlTypes.JSON) private Dados dados;
+    @JdbcTypeCode(SqlTypes.JSON) private Veiculo.Resumo identificacao;
+    protected Oferta() {}
+    public Oferta(UUID id, UUID dono, String nome) {
+        this.id=id; this.dono=dono; this.nome=nome; this.situacao="Aberta";
+    }
+    public record Ponto(Double lat,Double lon) {
+        public Ponto {
+            if (lat==null||lon==null||!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)
+                throw new IllegalArgumentException("Coordenada inválida.");
+        }
+    }
+    public record Pix(String key,String name,String city) {
+        public Pix {
+            UUID.fromString(key==null?"":key);
+            name=texto(name,25); city=texto(city,15);
+        }
+    }
+    public record Rota(BigDecimal km,BigDecimal minutes,List<Ponto> points,Geometria geometry,Instant calculated) {
+        public Rota {
+            if(km==null||km.signum()<0||minutes==null||minutes.signum()<0||points==null||points.size()>40)
+                throw new IllegalArgumentException("Confira o percurso informado.");
+        }
+    }
+    public record Geometria(String type,List<List<Double>> coordinates) {
+        public Geometria {
+            if(!"LineString".equals(type)||coordinates==null||coordinates.size()>50000)
+                throw new IllegalArgumentException("Percurso inválido.");
+            for(var par:coordinates) {
+                if(par==null||par.size()!=2||par.contains(null))throw new IllegalArgumentException("Coordenada inválida.");
+                new Ponto(par.get(1),par.get(0));
+            }
+        }
+    }
+    public record Dados(UUID vehicle,String direction,String origin,String campus,String destination,
+                        LocalDate date,LocalTime time,BigDecimal seats,BigDecimal price,Ponto originPoint,Ponto destinationPoint,
+                        BigDecimal fuelPrice,String paymentMode,Pix pixRecipient,Rota route) {
+        public Dados {
+            if(vehicle==null||date==null||time==null||!("to-campus".equals(direction)||"from-campus".equals(direction))||
+               campus==null||!Set.of("TiraDentes","Brum","Apolo").contains(campus))throw new IllegalArgumentException("Confira veículo, sentido, campus e horário.");
+            origin=texto(origin,250);
+            destination="from-campus".equals(direction)?texto(destination,250):campus;
+            Veiculo.vagasInteiras(seats);
+            if(price==null||price.signum()<=0||price.compareTo(new BigDecimal("99999999.99"))>0||price.stripTrailingZeros().scale()>2)
+                throw new IllegalArgumentException("Informe um preço positivo em reais com até dois decimais.");
+            if(fuelPrice!=null&&fuelPrice.signum()<=0)throw new IllegalArgumentException("Referência de combustível inválida.");
+            if(!"external".equals(paymentMode)&&!("pix".equals(paymentMode)&&pixRecipient!=null))
+                throw new IllegalArgumentException("Confira a forma de pagamento.");
+            if("external".equals(paymentMode))pixRecipient=null;
+        }
+    }
+    static String texto(String s,int limite) {
+        if(s==null||s.isBlank()||s.strip().length()>limite)throw new IllegalArgumentException("Confira os campos obrigatórios.");
+        return s.strip();
+    }
+    public static class Conflito extends RuntimeException { public Conflito(String m){super(m);} }
+    public void configurar(Dados d,Veiculo v,LocalDateTime agora,boolean temPedidos) {
+        if(!Set.of("Aberta","Fechada").contains(situacao)||partida!=null&&!partida.isAfter(agora))throw new Conflito("Esta oferta não pode ser editada.");
+        var horario=d.date().atTime(d.time());
+        if(!horario.isAfter(agora))throw new IllegalArgumentException("Escolha data e horário futuros.");
+        long centavos=d.price().movePointRight(2).longValueExact();
+        if(temPedidos && (!d.direction().equals(dados.direction())||preco!=centavos))
+            throw new Conflito("Com pedidos ativos, mantenha o preço e o sentido.");
+        v.exigirVagas(d.seats().intValueExact());
+        veiculo=v.id(); identificacao=v.resumo(); dados=d;
+        vagas=d.seats().intValueExact(); partida=horario; preco=centavos;
+    }
+    public void receber(UUID aluno,LocalDateTime agora) {
+        if(dono.equals(aluno)||!"Aberta".equals(situacao)||!partida.isAfter(agora))throw new Conflito("Pedido indisponível para esta oferta.");
+    }
+    public void mudar(String nova,LocalDateTime agora) {
+        if(nova.equals("Aberta")&&!partida.isAfter(agora))throw new Conflito("O horário da oferta já passou.");
+        if(nova.equals(situacao))return;
+        if(!Set.of("Aberta","Fechada").contains(situacao)||!Set.of("Aberta","Fechada","Cancelada").contains(nova))throw new Conflito("Esta operação não está disponível.");
+        situacao=nova;
+    }
+    public UUID id(){return id;} public UUID dono(){return dono;}
+    public String nome(){return nome;} public String situacao(){return situacao;}
+    public Dados dados(){return dados;} public Veiculo.Resumo identificacao(){return identificacao;}
+    public long preco(){return preco;} public LocalDateTime partida(){return partida;}
+}
