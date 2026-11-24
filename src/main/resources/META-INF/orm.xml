@@ -6,4 +6,15 @@
             <id name="id"/>
         </attributes>
     </entity>
+    <entity class="br.school.cesar.carcesar.garagem.dominio.Veiculo" access="FIELD">
+        <table name="veiculo"/>
+        <attributes><id name="id"/></attributes>
+    </entity>
+    <entity class="br.school.cesar.carcesar.garagem.dominio.Abastecimento" access="FIELD">
+        <table name="abastecimento"/>
+        <attributes>
+            <id name="id"/>
+            <basic name="ordem"><column name="ordem" insertable="false" updatable="false"/></basic>
+        </attributes>
+    </entity>
 </entity-mappings>
