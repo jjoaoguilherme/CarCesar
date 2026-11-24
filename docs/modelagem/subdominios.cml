@@ -56,7 +56,39 @@ BoundedContext Identidade implements AcessoAcademico {
     }
 }
 BoundedContext Garagem implements VeiculosEAbastecimentos {
-    domainVisionStatement = "Manter veículos do motorista e referências de combustível."
+    domainVisionStatement = "Manter veículos do motorista, proteger as vagas anunciadas e apurar referências de combustível."
+    Aggregate CadastroDeVeiculo {
+        Entity Veiculo {
+            aggregateRoot
+            - IdentificadorVeiculo identificador
+            String proprietario
+            String modelo
+            String cor
+            String placa
+            int capacidadeDePassageiros
+            String combustivel
+            BigDecimal consumoKmPorLitro
+            boolean arquivado
+            - List<UsoDeVeiculo> vinculos
+        }
+        ValueObject IdentificadorVeiculo {
+            String valor
+        }
+        Entity UsoDeVeiculo {
+            String oferta
+            int vagasAnunciadas
+        }
+    }
+    Aggregate ComprasDeCombustivel {
+        Entity Abastecimento {
+            aggregateRoot
+            String id
+            - IdentificadorVeiculo veiculo
+            Date dataCompra
+            BigDecimal litros
+            long centavos
+        }
+    }
 }
 BoundedContext Financeiro implements CobrancasEResultados {
     domainVisionStatement = "Conferir recebimentos, resolver cobranças e guardar o recorte de cada relatório."

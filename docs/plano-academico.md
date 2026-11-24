@@ -62,6 +62,12 @@ A administração consulta a situação do perfil e dos guias por área, busca a
 
 As capturas da etapa documentam o [perfil editável](referencias/telas/etapa-3/perfil.png), o [guia retomado](referencias/telas/etapa-3/guia-retomado.png) e o [histórico administrativo](referencias/telas/etapa-3/administracao.png) em contas de teste.
 
+### Garagem na etapa 4
+
+**Veículo ativo** é o cadastro que o motorista pode selecionar para uma oferta ou uma nova compra. A capacidade conta somente passageiros. **Arquivar** retira o veículo das opções e conserva os lançamentos anteriores. Uma placa brasileira, normalizada sem hífen, identifica um veículo ativo por proprietário. **Abastecimento** registra uma compra. O valor fica em centavos e o preço por litro resulta da divisão pelo volume. A referência da oferta usa a data mais recente e, em caso de empate, a ordem de cadastro.
+
+O contexto Garagem mantém as vagas comprometidas por veículo e oferta. A edição verifica a maior quantidade anunciada entre as ofertas ativas. O servidor serializa gravações da mesma conta e verifica a titularidade antes de alterar veículos, compras ou vínculos. A oferta guarda a cópia do veículo e a referência de combustível escolhida. A etapa 5 levará a oferta completa ao servidor. Os cenários Cucumber exercitam o isolamento, a manutenção do histórico e os conflitos entre sessões. As telas da etapa estão em [Veículos](referencias/telas/etapa-4/veiculos.png) e [Abastecimentos](referencias/telas/etapa-4/abastecimentos.png).
+
 ## Etapas e critérios de verificação
 
 Cada etapa requer aprovação explícita. Ao concluir uma etapa, mostrar o resultado, os testes e os passos para conferência. Registrar os commits após a aprovação. O push depende da configuração do remoto.

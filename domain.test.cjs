@@ -130,3 +130,15 @@ test('legacy rides remain outbound and return requires an explicit destination',
 test('return reservations use shared campus pickup and independent passenger dropoffs',()=>{const {r,o}=setup();const back=r.offer('driver',{...o,price:9,direction:'from-campus',origin:'Portaria School',destination:'Boa Viagem',time:'18:00'});const outward=r.request('a',o.id,'Casa',null,'Ana','1');const point={lat:-8.1,lon:-34.9};const home=r.request('a',back.id,'Minha casa',point,'Ana','1');assert.equal(home.boarding,'Portaria School');assert.equal(home.dropoff,'Minha casa');assert.equal(home.stopKind,'dropoff');assert.equal(stopAddress(home),'Minha casa');assert.deepEqual(home.point,point);assert.equal(outward.stopKind,'pickup');r.decide('driver',home.id,true);assert.equal(r.free(back),1);assert.equal(r.free(o),2);r.transition('driver',back.id,'Fechada');r.transition('driver',back.id,'Em andamento',{fuelPrice:6});r.transition('driver',back.id,'Concluída',{actualKm:10,present:[home.id]});assert.equal(r.charge(home),900);assert.equal(r.charge(outward),0);assert.equal(o.status,'Aberta');});
 
 test('active requests prevent changing the direction of an existing ride',()=>{const {r,o}=setup();r.request('a',o.id,'Casa',null,'Ana','1');assert.throws(()=>r.offer('driver',{...o,price:8,direction:'from-campus',destination:'Casa'},o.id),/sentido/);assert.equal(direction(r.data.offers[0]),'to-campus');});
+
+test('alterar a garagem e a última compra preserva os parâmetros de uma viagem iniciada',()=>{
+  const {r,v,o}=setup();
+  const compra=r.fuel('driver',{vehicle:v.id,date:'2020-01-03',liters:10,total:60});
+  r.transition('driver',o.id,'Fechada');
+  r.beginTrip('driver',o.id,{fuelPrice:compra.total/100/compra.liters});
+  r.fuel('driver',{vehicle:v.id,date:'2020-01-03',liters:10,total:70},compra.id);
+  r.vehicle('driver',{...v,model:'Modelo editado',consumption:14},v.id);
+  assert.equal(o.vehicleSnapshot.model,'Argo');
+  assert.equal(o.consumption,10);
+  assert.equal(o.fuelPrice,6);
+});

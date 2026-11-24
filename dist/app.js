@@ -111,7 +111,7 @@ async function entrarNaArea(conta) {
   window.carcesarConta = conta;
   await carregarScript('guias');
   if (!conta.bloqueado) await carregarGuias();
-  for (const nome of ['onboarding','driver-onboarding','profile','domain','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
+  for (const nome of ['onboarding','driver-onboarding','profile','domain','garagem','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
     await carregarScript(nome);
   areaCarregada = true;
   route();
@@ -249,8 +249,20 @@ document.querySelector('#area-form').addEventListener('submit', async event => {
   location.hash = guiaEncerrado('MOTORISTA') ? 'ofertas' : 'boas-vindas-motorista';
   document.dispatchEvent(new CustomEvent('carcesar:area-selected', {detail:{area:selected.value}}));
 });
-function route() {
+async function route() {
   if(contaAtual.bloqueado){ CC.abrirRestrito(); return; }
+  const rota = location.hash;
+  const telaGaragem = ['veiculos','abastecimentos','criar','editar','ofertas','financeiro','tendencias-financeiras'];
+  if (telaGaragem.includes(rota.slice(1).split(/[/?]/)[0])) {
+    try {await Garagem.carregar(CC.repo);}
+    catch (erro) {
+      if (location.hash !== rota) return;
+      openAreas(false,false);
+      document.querySelector('#area-feedback').textContent = erro.message+' Recarregue para tentar novamente.';
+      return;
+    }
+    if (location.hash !== rota) return;
+  }
   const required=CC.activeTripPath();
   if(required){CC.open(required);if(location.hash!=='#'+required)window.history.replaceState(null,'','#'+required);return;}
   document.body.classList.remove('cc-in-trip');

@@ -42,6 +42,15 @@ java -jar target/carcesar-0.1.0.jar
 
 O bloqueio vale nas sessões abertas e nos novos logins. O servidor permite consultar a própria sessão e sair. A tela restrita recupera viagens em andamento e saldos da própria participação disponíveis naquele navegador. A sincronização dessas exceções entre dispositivos faz parte das etapas de viagem e pagamento.
 
+### Conferir veículos e abastecimentos
+
+1. Entre como motorista, abra **Veículos** e cadastre o modelo, a cor, uma placa brasileira, a capacidade de passageiros, o combustível e o consumo em km/L. A mesma placa pode pertencer a dois estudantes. Cada um pode ter somente um cadastro ativo dessa placa.
+2. Em **Abastecimentos**, registre 20,50 litros por R$ 123,00 para esse veículo. Confira R$ 6,00 por litro. Abra uma segunda sessão da mesma conta e confirme que o lançamento aparece. Em uma conta diferente, abra a garagem para conferir o isolamento.
+3. Na tela existente de criar carona, selecione o veículo. A referência sugerida vem da compra mais recente desse veículo e pode ser alterada. Depois de publicar, tente remover o veículo ou reduzir sua capacidade abaixo das vagas anunciadas em outra sessão. Cancele a oferta na sessão de origem e repita.
+4. Após arquivar o veículo, consulte a compra em **Abastecimentos**. É possível corrigir ou excluir compras antigas. Para lançar uma nova, selecione um veículo ativo.
+
+A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada conta e os dados anteriores do protótipo continuam no navegador de origem. Até a integração do contexto de Caronas, a oferta completa permanece nesse navegador. A garagem persiste o vínculo da oferta com o veículo e suas vagas para aplicar as restrições entre sessões. Em caso de interrupção durante a publicação ou a liberação do vínculo, reabra o CarCesar no mesmo navegador e entre na área do motorista para retomar a operação.
+
 ### Envio por e-mail
 
 Fora dos perfis de desenvolvimento e teste, o adaptador usa SMTP com STARTTLS obrigatório. Configure no ambiente `CARCESAR_SMTP_HOST`, `CARCESAR_SMTP_PORT` (padrão 587), `CARCESAR_SMTP_USER`, `CARCESAR_SMTP_PASSWORD` e `CARCESAR_REMETENTE`. `CARCESAR_SMTP_AUTH` é verdadeiro por padrão. Para sair do perfil local no PowerShell, use `Remove-Item Env:SPRING_PROFILES_ACTIVE` se a variável estiver definida. O endereço base de recuperação vem de `CARCESAR_URL` ou de `http://127.0.0.1` na porta configurada. Use a mesma origem para abrir o site e o link. A execução acadêmica documentada é em loopback.
@@ -75,7 +84,7 @@ A base H2 começa vazia. O pacote original veio sem banco de uso. Um arquivo SQL
 
 ## Estado funcional e organização
 
-A identidade, o perfil editável, os guias e as decisões administrativas são persistidos no servidor. As caronas e mensagens ainda usam armazenamento de navegador separado por identificador de conta, até suas etapas de integração. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
+A identidade, o perfil editável, os guias, as decisões administrativas, os veículos e os abastecimentos são persistidos no servidor. As caronas e mensagens ainda usam armazenamento de navegador separado por identificador de conta, até suas etapas de integração. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
 
 O backend está organizado por contexto. Em `financeiro/`, `dominio` representa e valida o relatório, `aplicacao` define a porta de armazenamento, `infraestrutura` implementa essa porta com JPA e `web` mantém o contrato HTTP usado pelo frontend. Domínio e porta dependem apenas de Java. Os próximos contextos seguem essa direção de dependências conforme seus casos de uso forem implementados.
 
