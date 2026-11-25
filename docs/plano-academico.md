@@ -110,3 +110,13 @@ O padrão Observer usa eventos da aplicação e um observador síncrono para per
 ### Etapa 8 · Percurso
 
 Viagem mantém estado operacional separado da oferta. Embarque registra cada presença e correção com autor e instante. A ocupação de viagem impede iniciar percursos concorrentes com os mesmos participantes. A restrição de navegação começa na partida para o motorista e no embarque para o passageiro. O encerramento excepcional exige motivo, preserva o histórico e libera os participantes.
+
+### Etapa 9 · Cobranças e resolução financeira
+
+Cada presente recebe uma cobrança pelo preço confirmado quando o percurso termina normalmente. Envio de pagamento, recebimento, dispensa e ajuste têm registros distintos. A conferência manual gera um recebimento único. A chave de operação protege tentativas repetidas. O saldo considera o valor original, a dispensa, os recebimentos e seus ajustes.
+
+Pagamento parcial mantém a restrição até o saldo ficar resolvido. Adiamento autorizado ou dispensa liberam o passageiro individualmente. O motorista permanece na viagem enquanto algum presente aguarda resolução. Ajustes posteriores recompõem o saldo sem recriar a restrição de uma participação liberada. O motivo da dispensa e das devoluções permanece disponível.
+
+O Pix usa a chave aleatória, nome e cidade informados pelo motorista e o saldo vigente. A confirmação continua manual. A forma de pagamento pode ser atualizada antes da partida e avisa os participantes. A importação CSV, os indicadores e a apresentação consolidada dos relatórios pertencem à etapa 11.
+
+A verificação das etapas 7–9 inclui 20 cenários Cucumber, dois testes de migração, 24 testes JavaScript e conferência das telas em sessões independentes do Edge. Foram exercitados os modos de pagamento externo e Pix, incluindo geração do Copia e Cola, sem transferência bancária. As referências visuais da etapa 9 estão em `docs/referencias/telas/etapa-9/`.

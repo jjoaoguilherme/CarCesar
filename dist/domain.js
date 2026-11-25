@@ -216,7 +216,7 @@ class Repository {
   return {request,offer,messages,driver,
    recipient:driver?request.user:offer.owner,
    name:driver?request.name||'Passageiro':offer.driverName||'Motorista',
-   open:request.status==='Aceita'&&['Aberta','Fechada','Em andamento'].includes(offer.status)};
+   open:request.status==='Aceita'&&(['Aberta','Fechada','Em andamento'].includes(offer.status)||request.balance>0)};
  }
  conversations(user){
   const offerIds=new Set(this.data.offers.filter(o=>o.owner===user).map(o=>o.id));
@@ -335,8 +335,8 @@ class Repository {
    result:cost===null?null:totalRevenue-cost,
    minimum:candidate&&cost!==null?Math.max(1,cost-revenue+1):null};
  }
- charge(r){const o=this.data.offers.find(o=>o.id===r.offer);return o?.status==='Concluída'&&r.present?this.priceFor(r,o):0;}
- paid(id){return this.data.receipts.filter(p=>p.request===id).reduce((n,p)=>n+p.amount,0);}
+ charge(r){if(r.servidor)return r.original==null?0:r.original-r.dispensado;const o=this.data.offers.find(o=>o.id===r.offer);return o?.status==='Concluída'&&r.present?this.priceFor(r,o):0;}
+ paid(id){const remoto=this.data.requests.find(r=>r.id===id&&r.servidor);if(remoto)return remoto.paid||0;return this.data.receipts.filter(p=>p.request===id).reduce((n,p)=>n+p.amount,0);}
  paymentReports(request){
   return (this.data.paymentReports||[]).filter(report=>report.request===request);
  }

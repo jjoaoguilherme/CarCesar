@@ -25,7 +25,12 @@ public class Conversas {
             if(!repetidos.getFirst().get("REMETENTE").equals(aluno)||!repetidos.getFirst().get("PEDIDO").equals(id))throw new NoSuchElementException();
             return;
         }
-        if(!pedido.aceito()||!Set.of("Aberta","Fechada","Em andamento").contains(oferta.situacao()))
+        boolean saldoPendente=banco.queryForObject("""
+            select count(*) from cobranca c where c.pedido=? and c.original-c.dispensado >
+            (select coalesce(sum(valor),0) from recebimento where pedido=c.pedido) -
+            (select coalesce(sum(a.valor),0) from ajuste_recebimento a join recebimento r on r.id=a.recebimento where r.pedido=c.pedido)
+            """,Integer.class,id)>0;
+        if(!pedido.aceito()||!Set.of("Aberta","Fechada","Em andamento").contains(oferta.situacao())&&!saldoPendente)
             throw new Oferta.Conflito("Conversa encerrada para novas mensagens.");
         if(texto==null||texto.isBlank()||texto.strip().length()>600)throw new IllegalArgumentException("Escreva até 600 caracteres.");
         UUID destinatario=aluno.equals(r.user())?oferta.dono():r.user();

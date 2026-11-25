@@ -56,7 +56,7 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
         UUID restrita=viagens.restrita(estudante.get().id());
         if(restrita!=null&&!caminho.equals("/api/acesso/sessao")&&!(req.getMethod().equals("GET")&&caminho.equals("/api/caronas"))
                 &&!caminho.equals("/api/caronas/viagens")&&!caminho.equals("/api/caronas/comunicacao")
-                &&!caminho.startsWith("/api/caronas/conversas/")&&!caminho.startsWith("/api/caronas/"+restrita+"/viagem/"))
+                &&!caminho.startsWith("/api/caronas/pagamentos")&&!caminho.startsWith("/api/caronas/conversas/")&&!caminho.startsWith("/api/caronas/"+restrita+"/viagem/"))
             return negar(res,409,"Conclua a participação na sua viagem atual.");
         req.setAttribute("estudante", estudante.get());
         return true;

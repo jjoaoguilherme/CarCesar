@@ -129,6 +129,13 @@ public class Oferta {
         situacao=nova;
         atualizarPlano(false);
     }
+    public void pagamento(String modo,Pix recebedor) {
+        if(!Set.of("Aberta","Fechada").contains(situacao))throw new Conflito("O pagamento está fixado desde a partida.");
+        var d=dados;
+        dados=new Dados(d.vehicle(),d.direction(),d.origin(),d.campus(),d.destination(),d.date(),d.time(),
+            d.seats(),d.price(),d.originPoint(),d.destinationPoint(),d.fuelPrice(),modo,recebedor,d.route());
+        atualizarPlano(false);
+    }
     public void iniciar() { situacao="Em andamento"; }
     public void encerrar(boolean interrompida) { situacao=interrompida?"Interrompida":"Concluída"; }
     public UUID id(){return id;} public UUID dono(){return dono;}

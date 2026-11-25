@@ -117,3 +117,13 @@ A central **Notificações** abre em Não lidas e reúne pedidos, confirmações
 Feche as solicitações e, no horário anunciado, abra **Preparar partida**. O motorista confirma cada embarque na ordem da rota e pode corrigir uma presença durante o percurso. Passageiros ausentes ficam liberados. Ao entrar novamente, o sistema recupera a participação ativa.
 
 Ao chegar, informe a distância realizada. Se precisar interromper, use **Interromper viagem** e registre o motivo. A interrupção libera as contas e conserva o histórico.
+
+## Pagamentos
+
+Após o encerramento normal, o passageiro informa valor, data e referência do pagamento. Para Pix, use o QR Code ou Copia e Cola do saldo e autorize no aplicativo do banco. O motorista confere o recebimento e confirma ou recusa com motivo. Pagamentos parciais reduzem o saldo.
+
+**Pagar depois** solicita autorização ao motorista. Com autorização, o passageiro retoma o site e consulta a dívida em **Meus pagamentos**. O motorista fica liberado depois da resolução de todos os presentes.
+
+Em **Recebimentos**, é possível registrar dinheiro recebido externamente, dispensar o saldo com motivo e registrar ajuste ou devolução de um recebimento. A tela conserva os valores originais, as dispensas e os ajustes. Um ajuste pode reabrir saldo, e a participação já liberada continua livre.
+
+Para verificar, use perfis de navegador separados. Confirme dois passageiros, registre os embarques e encerre o percurso. Informe um pagamento parcial na primeira conta, confira como motorista e autorize pagar o restante depois. Resolva o segundo passageiro e confira a liberação do motorista.

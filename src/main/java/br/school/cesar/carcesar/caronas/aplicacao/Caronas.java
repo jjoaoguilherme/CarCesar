@@ -43,7 +43,7 @@ public class Caronas {
             var d=o.dados(); boolean minha=o.dono().equals(aluno);
             return new Resumo(o.id(),o.dono(),o.nome(),o.situacao(),o.preco(),d.direction(),d.origin(),d.campus(),d.destination(),
                     d.date(),d.time(),d.seats().intValueExact(),d.originPoint(),d.destinationPoint(),d.paymentMode(),
-                    minha?d:null,minha||participante?o.identificacao():null,d.seats().intValueExact()-ocupadas,minha?o.revisaoPlano():null,
+                    minha||participante?d:null,minha||participante?o.identificacao():null,d.seats().intValueExact()-ocupadas,minha?o.revisaoPlano():null,
                     minha?o.percurso():null,minha?o.referencia():null,telefone);
         }
     }
@@ -204,6 +204,12 @@ public class Caronas {
         o.verificarPlano(revisao);
         if (!Set.of("Aberta","Fechada").contains(o.situacao())) throw new Oferta.Conflito("Planejamento encerrado.");
         o.referencia(valor);
+    }
+    public void pagamento(UUID aluno,UUID id,String modo,Oferta.Pix recebedor) {
+        titular(aluno);var o=minha(aluno,id);
+        o.pagamento(modo,recebedor);
+        for(var p:pedidos.findByOferta(id))if(ATIVOS.contains(p.resumo().status()))
+            avisar(p.resumo().user(),o,"A forma de pagamento foi atualizada.");
     }
     public void finalizar(UUID aluno,UUID oferta,UUID id,String acao) {
         boolean desistir = "desistir".equals(acao);

@@ -152,6 +152,39 @@ BoundedContext Garagem implements VeiculosEAbastecimentos {
 }
 BoundedContext Financeiro implements CobrancasEResultados {
     domainVisionStatement = "Conferir recebimentos, resolver cobranças e guardar o recorte de cada relatório."
+    Aggregate Cobrancas {
+        Entity Cobranca {
+            aggregateRoot
+            String pedido
+            long valorOriginal
+            long dispensado
+            String motivoDispensa
+            String adiamento
+            - List<EnvioDePagamento> envios
+            - List<Recebimento> recebimentos
+        }
+        Entity EnvioDePagamento {
+            String identificador
+            long valor
+            Date data
+            String referencia
+            String estado
+            String motivoRecusa
+        }
+        Entity Recebimento {
+            String identificador
+            long valor
+            Date data
+            String envio
+            - List<AjusteDeRecebimento> ajustes
+        }
+        ValueObject AjusteDeRecebimento {
+            long valor
+            String motivo
+            String autor
+            Date instante
+        }
+    }
     Aggregate Relatorios {
         Entity RelatorioSalvo {
             aggregateRoot

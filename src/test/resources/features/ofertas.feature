@@ -21,3 +21,8 @@ Funcionalidade: Oferecer e pedir carona em contas independentes
     Dado que um motorista publicou uma ida e uma volta com uma vaga cada
     Quando dois passageiros pedem a mesma vaga de ida
     Então a viagem exige horário, registra correções e permite interrupção
+
+  Cenário: Pagamento parcial, conferência, dispensa e ajuste preservam o saldo
+    Dado que um motorista publicou uma ida e uma volta com uma vaga cada
+    Quando dois passageiros pedem a mesma vaga de ida
+    Então o encerramento cobra somente presentes e a conferência libera cada participante

@@ -110,9 +110,12 @@ async function entrarNaArea(conta) {
   if (!conta.confirmado && !conta.bloqueado) {mostrarTela('verify');return;}
   window.carcesarConta = conta;
   await carregarScript('guias');
-  if (!conta.bloqueado) await carregarGuias();
   for (const nome of ['onboarding','driver-onboarding','profile','domain','garagem','caronas','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
     await carregarScript(nome);
+  if (!conta.bloqueado) {
+    await Caronas.viagens(CC.repo);
+    if(!CC.repo.restrita)await carregarGuias();
+  }
   areaCarregada = true;
   route();
 }
@@ -251,11 +254,17 @@ document.querySelector('#area-form').addEventListener('submit', async event => {
 });
 async function route() {
   if(contaAtual.bloqueado){ CC.abrirRestrito(); return; }
+  await Caronas.viagens(CC.repo);
+  if(CC.repo.restrita){
+    await Caronas.carregar(CC.repo);await Caronas.comunicacao(CC.repo);
+    const caminho='viagem/'+CC.repo.restrita;
+    CC.open(caminho);window.history.replaceState(null,'','#'+caminho);return;
+  }
   const rota = location.hash;
   const telaGaragem = ['veiculos','abastecimentos','criar','editar','ofertas','financeiro','tendencias-financeiras'];
   const destino=rota.slice(1).split(/[/?]/)[0];
   const usaGaragem=telaGaragem.includes(destino);
-  const usaCaronas=['criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes'].includes(destino);
+  const usaCaronas=['criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes','pagamentos','recebimentos'].includes(destino);
   if (usaGaragem||usaCaronas) {
     try {
       if(usaGaragem)await Garagem.carregar(CC.repo);
@@ -274,6 +283,7 @@ async function route() {
     if (location.hash !== rota) return;
   }
   await Caronas.viagens(CC.repo);
+  if(CC.repo.restrita)await Caronas.carregar(CC.repo);
   const required=CC.activeTripPath();
   if(required){CC.open(required);if(location.hash!=='#'+required)window.history.replaceState(null,'','#'+required);return;}
   document.body.classList.remove('cc-in-trip');

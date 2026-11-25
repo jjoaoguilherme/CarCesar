@@ -115,6 +115,56 @@ public class PassosDeOfertas {
         assertEquals("Interrompida",oferta(a).get("situacao").asText());
         situacao(volta,"Cancelada",204);
     }
+    @Entao("o encerramento cobra somente presentes e a conferência libera cada participante")
+    public void pagarViagem() throws Exception {
+        var duas=new HashMap<>(dados(false));duas.put("seats",2);
+        http(dono,"PUT","caronas/"+ida,duas,null,200);
+        selecionar(primeiro,0);selecionar(segundo,1);
+        http(dono,"POST",base()+"confirmacao",grupo(revisao(),primeiro,segundo),null,204);
+        situacao(ida,"Fechada",204);
+        banco.update("update oferta set partida=timestamp '2020-01-01 08:00:00' where id=?",ida);
+        http(dono,"POST",base()+"viagem/iniciar",null,null,204);
+        http(dono,"PUT",base()+"viagem/embarques/"+primeiro,Map.of("estado","Embarcou"),UUID.randomUUID(),204);
+        http(dono,"PUT",base()+"viagem/embarques/"+segundo,Map.of("estado","Embarcou"),UUID.randomUUID(),204);
+        http(dono,"POST",base()+"viagem/encerrar",Map.of("distancia",8),null,204);
+        http(dono,"POST",base()+"viagem/encerrar",Map.of("distancia",8),null,204);
+        assertEquals(1,banco.queryForObject("select count(*) from cobranca where pedido=?",Integer.class,primeiro));
+        String caminho="caronas/pagamentos/"+primeiro+"/";
+        http(a,"POST",caminho+"informar",Map.of("valor",100,"data","2020-01-01","referencia","Acima do saldo"),UUID.randomUUID(),409);
+        UUID recusado=UUID.randomUUID();
+        http(a,"POST",caminho+"informar",Map.of("valor",1,"data","2020-01-01","referencia","Referência incorreta"),recusado,204);
+        http(dono,"POST",caminho+"recusar",Map.of("registro",recusado,"motivo","Pagamento não localizado"),UUID.randomUUID(),204);
+        UUID envio=UUID.randomUUID();
+        var parcial=Map.of("valor",2,"data","2020-01-01","referencia","Pix parcial");
+        http(a,"POST",caminho+"informar",parcial,envio,204);
+        http(a,"POST",caminho+"informar",parcial,envio,204);
+        http(a,"POST",caminho+"informar",parcial,UUID.randomUUID(),409);
+        http(b,"POST",caminho+"confirmar",Map.of("registro",envio),UUID.randomUUID(),404);
+        UUID confirmacao=UUID.randomUUID();
+        http(dono,"POST",caminho+"confirmar",Map.of("registro",envio),confirmacao,204);
+        http(dono,"POST",caminho+"confirmar",Map.of("registro",envio),confirmacao,204);
+        assertFalse(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        http(a,"POST",caminho+"adiar",Map.of(),UUID.randomUUID(),204);
+        http(dono,"POST",caminho+"negar",Map.of(),UUID.randomUUID(),204);
+        assertFalse(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        http(a,"POST",caminho+"adiar",Map.of(),UUID.randomUUID(),204);
+        http(dono,"POST",caminho+"autorizar",Map.of(),UUID.randomUUID(),204);
+        assertTrue(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        assertFalse(http(dono,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        http(dono,"POST","caronas/pagamentos/"+segundo+"/dispensar",Map.of("motivo","Cortesia acordada"),UUID.randomUUID(),204);
+        assertTrue(http(dono,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        http(dono,"POST",caminho+"dispensar",Map.of("motivo","Acordo entre participantes"),UUID.randomUUID(),204);
+        http(dono,"POST",caminho+"ajustar",Map.of("registro",confirmacao,"valor",1,"motivo","Devolução combinada"),UUID.randomUUID(),204);
+        var cobrancas=http(a,"GET","caronas/pagamentos",null,null,200).get("cobrancas");
+        assertEquals(1,cobrancas.size());
+        assertEquals(100,cobrancas.get(0).get("SALDO").asInt());
+        assertEquals(350,cobrancas.get(0).get("DISPENSADO").asInt());
+        assertTrue(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        http(dono,"POST",caminho+"receber",Map.of("valor",1,"data","2020-01-01"),UUID.randomUUID(),204);
+        assertEquals(0,http(a,"GET","caronas/pagamentos",null,null,200).at("/cobrancas/0/SALDO").asInt());
+        assertEquals(segundo.toString(),http(b,"GET","caronas/pagamentos",null,null,200).at("/cobrancas/0/PEDIDO").asText());
+        situacao(volta,"Cancelada",204);
+    }
     String base() { return "caronas/"+ida+"/"; }
     JsonNode oferta(AlunoHttp pessoa) throws Exception {
         for (var o : painel(pessoa).get("ofertas")) if(o.get("id").asText().equals(ida.toString()))return o;

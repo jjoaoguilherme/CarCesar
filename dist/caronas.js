@@ -20,9 +20,9 @@ const Caronas = (()=>{
   let consulta=0, ultimoPainel='';
   async function carregar(repo,apenasMudancas=false){
     const vez=++consulta;
-    const painel=await api();
+    const [painel,percursos,financeiro]=await Promise.all([api(),api("/viagens"),api("/pagamentos")]);
     if(vez!==consulta)return;
-    const assinatura=JSON.stringify(painel);
+    const assinatura=JSON.stringify([painel,percursos,financeiro]);
     if(apenasMudancas&&assinatura===ultimoPainel)return false;
     ultimoPainel=assinatura;
     const ofertas=painel.ofertas.map(oferta);
@@ -41,7 +41,8 @@ const Caronas = (()=>{
     }
     repo.data.offers=[...repo.data.offers.filter(o=>!o.servidor),...ofertas];
     repo.data.requests=[...repo.data.requests.filter(r=>!r.servidor),...pedidos];
-    await viagens(repo);
+    await viagens(repo,percursos);
+    await pagamentos(repo,financeiro);
     return true;
   }
   async function publicar(dados,id,chave){
@@ -65,11 +66,25 @@ const Caronas = (()=>{
     finally {await carregar(repo);}
   }
   const percurso=(o,rota)=>api('/'+o.id+'/percurso','PUT',{revisao:o.revisao,rota});
-  async function viagens(repo){
-    const painel=await api('/viagens');repo.restrita=painel.restrita;
+  async function pagamentos(repo,p){
+    p??=await api('/pagamentos');
+    for(const c of p.cobrancas){
+      const r=repo.data.requests.find(r=>r.id===c.PEDIDO);if(!r)continue;
+      Object.assign(r,{original:c.ORIGINAL,dispensado:c.DISPENSADO,paid:c.RECEBIDO,balance:c.SALDO,payLater:c.ADIAMENTO,waiverReason:c.MOTIVO});
+    }
+    repo.data.paymentReports=p.envios.map(e=>({id:e.ID,request:e.PEDIDO,amount:e.VALOR,date:e.DATA,reference:e.REFERENCIA,status:e.ESTADO,reason:e.MOTIVO,created:e.CRIADO,servidor:true}));
+    repo.data.receipts=p.recebimentos.map(r=>({id:r.ID,request:r.PEDIDO,amount:r.VALOR,date:r.DATA,paymentReport:r.ENVIO,servidor:true}));
+    repo.data.adjustments=p.ajustes.map(a=>({id:a.ID,receipt:a.RECEBIMENTO,amount:a.VALOR,reason:a.MOTIVO,at:a.CRIADO}));
+  }
+  async function pagar(repo,pedido,acao,dados={},chave=crypto.randomUUID()){
+    await api('/pagamentos/'+pedido+'/'+acao,'POST',dados,chave);
+    await carregar(repo);await comunicacao(repo);
+  }
+  async function viagens(repo,painel){
+    painel??=await api('/viagens');repo.restrita=painel.restrita;
     for(const v of painel.viagens){
       const o=repo.data.offers.find(o=>o.id===v.OFERTA);if(!o)continue;
-      Object.assign(o,{liveTrip:true,tripStatus:v.ESTADO,started:v.INICIADA,completed:v.ENCERRADA,actualKm:v.DISTANCIA});
+      Object.assign(o,{liveTrip:true,tripStatus:v.ESTADO,started:v.INICIADA,completed:v.ENCERRADA,actualKm:v.DISTANCIA,consumption:o.vehicleSnapshot?.consumption,plannedKm:o.route?.km});
     }
     for(const e of painel.embarques){
       const r=repo.data.requests.find(r=>r.id===e.PEDIDO);if(!r)continue;
@@ -88,5 +103,5 @@ const Caronas = (()=>{
   async function lerAvisos(repo,ids){await api('/avisos/lidos','PUT',ids);await comunicacao(repo);}
   async function lerConversa(repo,id){await api('/conversas/'+id+'/leitura','PUT');await comunicacao(repo);}
   async function mensagem(repo,id,texto,chave){await api('/conversas/'+id,'POST',{texto},chave);await comunicacao(repo);}
-  return {viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
+  return {pagar,pagamentos,viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
 })();

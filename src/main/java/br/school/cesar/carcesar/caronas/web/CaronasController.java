@@ -13,11 +13,25 @@ class CaronasController {
     private final br.school.cesar.carcesar.comunicacao.infraestrutura.Central central;
     private final br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas;
     private final br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens;
+    private final br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos pagamentos;
     private final Caronas caronas;
     CaronasController(Caronas caronas,br.school.cesar.carcesar.comunicacao.infraestrutura.Central central,
-            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens){
+            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens,br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos pagamentos){
+        this.pagamentos=pagamentos;
         this.viagens=viagens;
         this.caronas=caronas;this.central=central;this.conversas=conversas;
+    }
+    record Condicoes(String paymentMode,Oferta.Pix pixRecipient) {}
+    @PutMapping("/{id}/pagamento") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void condicoes(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestBody Condicoes c){
+        caronas.pagamento(estudante.id(),id,c.paymentMode(),c.pixRecipient());
+    }
+    @GetMapping("/pagamentos")
+    Map<String,Object> pagamentos(@RequestAttribute Estudante estudante){return pagamentos.painel(estudante.id());}
+    @PostMapping("/pagamentos/{pedido}/{acao}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void pagar(@RequestAttribute Estudante estudante,@PathVariable UUID pedido,@PathVariable String acao,
+            @RequestHeader("Idempotency-Key") UUID chave,@RequestBody br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos.Operacao dados){
+        pagamentos.operar(estudante.id(),pedido,acao,chave,dados);
     }
     @GetMapping("/viagens") Map<String,Object> viagens(@RequestAttribute Estudante estudante){return viagens.painel(estudante.id());}
     @PostMapping("/{id}/viagem/iniciar") @ResponseStatus(HttpStatus.NO_CONTENT)

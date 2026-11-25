@@ -100,6 +100,10 @@ public class Viagens {
             banco.update("delete from ocupacao_viagem where oferta=?",id);
             banco.update("update viagem set estado='Encerrada' where oferta=?",id);
         }
+        if(!interromper)banco.update("""
+            insert into cobranca(pedido,original)
+            select e.pedido,p.preco from embarque e join pedido p on p.id=e.pedido where e.oferta=? and e.estado='Embarcou'
+            """,id);
         for(var e:banco.queryForList("select passageiro from embarque where oferta=?",id))avisar((UUID)e.get("PASSAGEIRO"),id,destino+".");
         o.encerrar(interromper);
     }
@@ -107,6 +111,7 @@ public class Viagens {
         var ids=banco.queryForList("select oferta from ocupacao_viagem where estudante=? and restrito=true",UUID.class,aluno);
         return ids.isEmpty()?null:ids.getFirst();
     }
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Map<String,Object> painel(UUID aluno){
         var viagens=banco.queryForList("select * from viagem where motorista=? or oferta in(select oferta from embarque where passageiro=?)",aluno,aluno);
         var embarques=banco.queryForList("select e.* from embarque e join viagem v on v.oferta=e.oferta where v.motorista=? or e.passageiro=?",aluno,aluno);

@@ -5,7 +5,7 @@ const CC=(()=>{
  const storageKey='carcesar.data.v2.'+who();
  let stored;
  try{stored=JSON.parse(localStorage.getItem(storageKey));}catch{}
- const repo=new Repository(stored?.version===1?{...stored,vehicles:[],fuel:[]}:empty(),d=>localStorage.setItem(storageKey,JSON.stringify({...d,messages:(d.messages||[]).filter(m=>!m.servidor),notifications:d.notifications.filter(n=>!n.servidor),offers:d.offers.filter(o=>!o.servidor),requests:d.requests.filter(r=>!r.servidor),vehicles:stored?.vehicles||[],fuel:stored?.fuel||[]})));
+ const repo=new Repository(stored?.version===1?{...stored,vehicles:[],fuel:[]}:empty(),d=>localStorage.setItem(storageKey,JSON.stringify({...d,receipts:d.receipts.filter(r=>!r.servidor),paymentReports:(d.paymentReports||[]).filter(r=>!r.servidor),adjustments:[],messages:(d.messages||[]).filter(m=>!m.servidor),notifications:d.notifications.filter(n=>!n.servidor),offers:d.offers.filter(o=>!o.servidor),requests:d.requests.filter(r=>!r.servidor),vehicles:stored?.vehicles||[],fuel:stored?.fuel||[]})));
  let area='driver',view='',selected='',toast='',step=0,draft={},filters={},search={},offerFilter='Todas',noticeFilter='Não lidas',noticeRide='',noticeStatus='all',month=new Date().toISOString().slice(0,7),day='',csvRows=[];
  function demoSearch(sense='to-campus'){
    const sample=repo.data.offers.find(o=>o.owner!==demo.user&&o.status==='Aberta'&&direction(o)===sense);
@@ -131,8 +131,8 @@ const CC=(()=>{
      }).join('')}</div></section>`).join('')+'</div>';
  }
  const matchesNoticeStatus=offer=>noticeStatus==='all'||
-   (noticeStatus==='active'?['Aberta','Fechada','Em andamento'].includes(offer.status):
-     noticeStatus==='finished'?offer.status==='Concluída':offer.status==='Cancelada');
+   (noticeStatus==='active'?['Aberta','Fechada','Em andamento'].includes(offer.status)||offer.tripStatus==='Percurso encerrado':
+     noticeStatus==='finished'?offer.status==='Concluída'&&offer.tripStatus!=='Percurso encerrado':['Cancelada','Interrompida'].includes(offer.status));
  const filteredNotices=()=>repo.requestNotices(who()).filter(entry=>matchesNoticeStatus(entry.offer));
  function notices(){
    const all=filteredNotices();
@@ -289,7 +289,7 @@ const CC=(()=>{
        <div class="cc-toolbar"><div>${directionBadge(o)} ${badge(o.status)}</div><span>${date(o.date)} · ${esc(o.time)}</span></div>
        <h2>${esc(o.origin)} → ${esc(destination(o))}</h2>
        <p class="cc-muted">Pagamento: ${paymentLabel(o)}</p>
-       <div class="cc-actions">${editable?link('editar/'+o.id,'Editar oferta'):''}${editable&&!o.servidor?button('payment-terms','Alterar forma de pagamento',o.id):''}${next}</div>
+       <div class="cc-actions">${editable?link('editar/'+o.id,'Editar oferta'):''}${editable?button('payment-terms','Alterar forma de pagamento',o.id):''}${next}</div>
      </section>
      ${current<0?'':`<ol class="cc-manage-stages" aria-label="Etapas da carona">${stages.map((stage,i)=>
        `<li ${i===current?'aria-current="step"':''} class="${i<current?'done':''}"><span>${i+1}</span>${stage}</li>`).join('')}</ol>`}
@@ -309,7 +309,7 @@ const CC=(()=>{
        CarCesarLiveTrip.render({repo,user:who(),id:offer.id,esc,money,date,button,link,form,input,demo,reviewButton})+
        (offer.servidor?repo.confirmed(offer.id).filter(r=>offer.owner===who()||r.user===who()).map(r=>panel('Conversa com '+esc(offer.owner===who()?r.name:offer.driverName),
          (repo.data.messages||[]).filter(m=>m.request===r.id).map(m=>'<p>'+esc(m.body)+'</p>').join('')+
-         form('chat-message','<textarea name="body" maxlength="600" required aria-label="Mensagem"></textarea>','Enviar',r.id))).join(''):'');
+         (repo.conversationFor(who(),r.id)?.open?form('chat-message','<textarea name="body" maxlength="600" required aria-label="Mensagem"></textarea>','Enviar',r.id):'<p>Conversa encerrada. O histórico continua disponível.</p>'))).join(''):'');
    return trip();
  }
  function tripsPage(){
@@ -394,12 +394,18 @@ const CC=(()=>{
        <textarea id="cc-review-comment" name="comment" maxlength="300" rows="3">${esc(previous?.comment||'')}</textarea></div>
      ${previous?button('review-delete','Excluir avaliação',id,'cc-button danger'):''}`,'Salvar avaliação',id));
  }
+ function resumoFinanceiro(r){
+   const ajustes=(repo.data.adjustments||[]).filter(a=>repo.data.receipts.some(p=>p.id===a.receipt&&p.request===r.id));
+   return '<p>Valor original '+money(r.original)+' · Dispensado '+money(r.dispensado)+' · Recebido líquido '+money(r.paid)+' · Devolvido/ajustado '+money(ajustes.reduce((s,a)=>s+a.amount,0))+'</p>'+
+     (r.waiverReason?'<p>Dispensa — '+esc(r.waiverReason)+'</p>':'')+
+     ajustes.map(a=>'<p>Ajuste de '+money(a.amount)+' — '+esc(a.reason)+'</p>').join('');
+ }
  function payments(){
    const reviewing=area==='driver';
    const offersById=new Map(repo.data.offers.map(offer=>[offer.id,offer]));
    const entries=repo.data.requests.flatMap(request=>{
      const offer=offersById.get(request.offer);
-     if(!offer||(reviewing?offer.owner!==who():request.user!==who())||!repo.charge(request))return [];
+     if(!offer||(reviewing?offer.owner!==who():request.user!==who())||!(request.original||repo.charge(request)))return [];
      return [{request,offer,reports:repo.paymentReports(request.id)}];
    }).filter(entry=>!reviewing||entry.reports.length);
    const inReview=entry=>entry.reports.some(report=>report.status==='Em análise');
@@ -429,7 +435,7 @@ const CC=(()=>{
        <span class="cc-payment-chevron" aria-hidden="true">⌄</span></summary>
        <div class="cc-payment-detail">
        <div class="cc-metrics">${metric('Cobrado',money(repo.charge(request)))}${metric('Confirmado',money(paid))}${metric('Saldo a pagar',money(balance))}</div>
-       ${reportRows||'<p class="cc-muted">Nenhum pagamento informado para esta carona.</p>'}
+       ${request.servidor?resumoFinanceiro(request):''}${reportRows||'<p class="cc-muted">Nenhum pagamento informado para esta carona.</p>'}
        ${!reviewing&&balance>0&&!waiting?`<div class="cc-actions">
          ${pix?button('pix-payment','Pagar com Pix',request.id,'primary'):''}
          ${button('payment-report',reports[0]?.status==='Recusado'?'Enviar dados corrigidos':'Informar pagamento',request.id,pix?'cc-button':'primary')}</div>`:''}</div></details>`;
@@ -518,7 +524,7 @@ const CC=(()=>{
      <h2 id="historico-recebimentos-titulo">Histórico de recebimentos</h2>${receipts()}
    </section>`;
  }
- function receipts(){const rows=repo.data.requests.filter(r=>repo.charge(r)>0&&mine().some(o=>o.id===r.offer));return rows.length?rows.map(r=>{const o=repo.data.offers.find(o=>o.id===r.offer),paid=repo.paid(r.id),remaining=repo.charge(r)-paid;return panel(esc(r.name||'Passageiro'),`<div class="cc-toolbar">${directionBadge(o)}<span>${date(o.completed)} · ${esc(o.origin)} → ${esc(destination(o))}</span>${badge(remaining?'Pendente':'Recebido')}</div><div class="cc-metrics">${metric('Cobrado',money(repo.charge(r)))}${metric('Recebido',money(paid))}${metric('Pendente',money(remaining))}</div>${remaining?button('receipt-form','Registrar pagamento',r.id,'primary'):''}${repo.data.receipts.filter(p=>p.request===r.id).map(p=>`<div class="cc-row"><span>${date(p.date)} · ${money(p.amount)}</span><div class="cc-actions">${p.paymentReport?'Confirmado na conferência':`${button('receipt-edit','Editar',p.id)}${button('receipt-delete','Excluir',p.id)}`}</div></div>`).join('')}<small class="cc-muted">Código da cobrança: ${r.id}</small>`);}).join(''):emptyState('Recebimentos organizados, contas em dia','Após concluir uma viagem, as cobranças dos passageiros presentes aparecem aqui.',link('ofertas','Ver minhas ofertas'));}
+ function receipts(){const rows=repo.data.requests.filter(r=>(r.original||repo.charge(r))>0&&mine().some(o=>o.id===r.offer));return rows.length?rows.map(r=>{const o=repo.data.offers.find(o=>o.id===r.offer),paid=repo.paid(r.id),remaining=repo.charge(r)-paid;return panel(esc(r.name||'Passageiro'),`<div class="cc-toolbar">${directionBadge(o)}<span>${date(o.completed)} · ${esc(o.origin)} → ${esc(destination(o))}</span>${badge(remaining?'Pendente':'Recebido')}</div><div class="cc-metrics">${metric('Cobrado',money(repo.charge(r)))}${metric('Recebido',money(paid))}${metric('Pendente',money(remaining))}</div>${remaining?button('receipt-form','Registrar pagamento',r.id,'primary'):''}${r.servidor?resumoFinanceiro(r):''}${r.servidor&&remaining>0?button('waive','Dispensar saldo',r.id):''}${repo.data.receipts.filter(p=>p.request===r.id).map(p=>`<div class="cc-row"><span>${date(p.date)} · ${money(p.amount)}</span><div class="cc-actions">${p.servidor?button('adjust','Ajuste ou devolução',p.id):p.paymentReport?'Confirmado na conferência':`${button('receipt-edit','Editar',p.id)}${button('receipt-delete','Excluir',p.id)}`}</div></div>`).join('')}<small class="cc-muted">Código da cobrança: ${r.id}</small>`);}).join(''):emptyState('Recebimentos organizados, contas em dia','Após concluir uma viagem, as cobranças dos passageiros presentes aparecem aqui.',link('ofertas','Ver minhas ofertas'));}
  function vehiclePage(){return `<div class="cc-card-grid">${vehicles().length?vehicles().map(v=>panel(`${esc(v.model)} <span class="cc-plate">${esc(v.plate)}</span>`,`<div class="cc-vehicle-art" aria-hidden="true">${typeof driverCar==='string'?driverCar:'↗'}</div><dl class="cc-facts"><div><dt>Cor</dt><dd>${esc(v.color)}</dd></div><div><dt>Passageiros</dt><dd>${v.capacity}</dd></div><div><dt>Consumo</dt><dd>${v.consumption} km/L</dd></div><div><dt>Combustível</dt><dd>${esc(v.fuel)}</dd></div></dl><div class="cc-actions">${button('vehicle-edit','Editar veículo',v.id)}${button('vehicle-delete','Remover',v.id,'cc-button danger')}</div>`)).join(''):emptyState('Seu veículo é o começo da próxima carona','Adicione modelo, placa e capacidade para compartilhar o caminho.',button('vehicle-new','Cadastrar veículo','','primary'))}</div><p class="cc-muted">A capacidade considera apenas passageiros. Veículos com caronas ativas não podem ser removidos.</p>`;}
  function fuelPage(){const rows=repo.data.fuel.filter(f=>f.owner===who()).sort((a,b)=>b.date.localeCompare(a.date));return `${rows.length?panel('Abastecimentos registrados',`<div class="cc-table-wrap"><table><thead><tr><th>Data</th><th>Veículo</th><th>Litros</th><th>Total</th><th>Preço / L</th><th>Ações</th></tr></thead><tbody>${rows.map(f=>`<tr><td>${date(f.date)}</td><td>${esc(repo.data.vehicles.find(v=>v.id===f.vehicle)?.model||'Veículo arquivado')}</td><td>${f.liters.toFixed(2)}</td><td>${money(f.total)}</td><td>${money(f.precoPorLitro!=null?f.precoPorLitro*100:f.total/f.liters)}</td><td>${button('fuel-edit','Editar',f.id)} ${button('fuel-delete','Excluir',f.id)}</td></tr>`).join('')}</tbody></table></div>`):emptyState('Cada abastecimento, uma referência','Registre o combustível para acompanhar compras e estimar custos.',button('fuel-new','Registrar abastecimento','','primary'))}<div class="cc-callout">Compras de combustível ficam separadas dos custos das caronas. Alterações não reescrevem viagens anteriores.</div>`;}
  function history(){const rows=(area==='driver'?mine():repo.data.offers.filter(o=>repo.data.requests.some(r=>r.offer===o.id&&r.user===who()))).filter(o=>matchesDirection(o)&&dayKey(o.completed||o.date).slice(0,7)===month&&(!day||dayKey(o.completed||o.date)===day));const [y,m]=month.split('-').map(Number),offset=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate();return directionFilter()+split(panel('Seu calendário',`${form('month',input('month','Mês',month,'month','required'),'Consultar')}<div class="cc-calendar"><div class="cc-week">${['D','S','T','Q','Q','S','S'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cc-days">${'<span></span>'.repeat(offset)}${Array.from({length:days},(_,i)=>{const d=month+'-'+String(i+1).padStart(2,'0');return `<button data-cc="history-day" data-id="${d}" class="${day===d?'active':''}" aria-label="Ver viagens de ${date(d)}">${i+1}</button>`;}).join('')}</div></div>${button('history-day','Ver o mês inteiro','')}`),panel(day?`Viagens de ${date(day)}`:'Viagens do mês',rows.length?listOffers(rows):emptyState('Nenhuma carona neste período','Suas viagens aparecem aqui, organizadas por data.')));}
@@ -668,9 +674,9 @@ const CC=(()=>{
    break;
  }
  case 'trip-interrupt':modal('Interromper viagem',form('trip-interrupt',input('motivo','Motivo','','text','required maxlength="600"')+'<p>Todos serão liberados e esta viagem ficará sem cobrança.</p>','Confirmar interrupção',id));break;
- case 'live-pay-later':repo.askPayLater(who(),id);message('Pedido enviado. Aguarde o motorista.');break;
- case 'live-later-yes':repo.decidePayLater(who(),id,true);message('Pagamento posterior autorizado.');break;
- case 'live-later-no':repo.decidePayLater(who(),id,false);message('O passageiro deverá pagar agora.');break;
+ case 'live-pay-later':if(pedidoRemoto(id))await Caronas.pagar(repo,id,'adiar');else repo.askPayLater(who(),id);message('Pedido enviado. Aguarde o motorista.');break;
+ case 'live-later-yes':if(pedidoRemoto(id))await Caronas.pagar(repo,id,'autorizar');else repo.decidePayLater(who(),id,true);message('Pagamento posterior autorizado.');break;
+ case 'live-later-no':if(pedidoRemoto(id))await Caronas.pagar(repo,id,'negar');else repo.decidePayLater(who(),id,false);message('O passageiro deverá pagar agora.');break;
  case 'filter-direction':directionFilters[view]=id;render();break;
  case 'search-direction':{if(id===direction(search))break;const f=document.querySelector('[data-form="search"]');const values=f?Object.fromEntries(new FormData(f)):{};search={direction:id,campus:values.campus||search.campus||'',date:values.date||search.date||today(),boarding:'',point:null,submitted:false};render();break;}
  case 'offer-direction':{if(id===direction(draft))break;const old=getOffer();assert(!old||!repo.data.requests.some(r=>r.offer===old.id&&['Pendente','Aceita'].includes(r.status)),'Com solicitações ativas, o sentido não pode ser alterado. Crie outra oferta.');const f=document.querySelector('[data-form="offer"]');const values=f?Object.fromEntries(new FormData(f)):{};draft={...draft,...values,direction:id,origin:'',destination:'',originPoint:null,destinationPoint:null,route:null};render();break;}
@@ -719,10 +725,12 @@ const CC=(()=>{
    break;
  }
  case 'payment-report':reportPaymentModal(id);break;
- case 'payment-confirm':confirmAction('Confirmar recebimento?','Confirme apenas se o valor já foi recebido. O saldo será atualizado.',()=>repo.reviewPayment(who(),id,true));break;
+ case 'payment-confirm':confirmAction('Confirmar recebimento?','Confirme apenas se o valor já foi recebido. O saldo será atualizado.',()=>repo.data.paymentReports.find(p=>p.id===id)?.servidor?Caronas.pagar(repo,repo.data.paymentReports.find(p=>p.id===id).request,'confirmar',{registro:id}):repo.reviewPayment(who(),id,true));break;
  case 'payment-reject':modal('Recusar pagamento',form('payment-reject',
    input('reason','Motivo da recusa','','text','required minlength="3" maxlength="240"'),
    'Enviar motivo',id));break;
+ case 'waive':modal('Dispensar saldo restante',form('waive',input('motivo','Motivo','','text','required minlength="3" maxlength="600"')+'<p>O saldo será dispensado e registrado separadamente do dinheiro recebido.</p>','Confirmar dispensa',id));break;
+ case 'adjust':modal('Registrar ajuste ou devolução',form('adjust',input('valor','Valor (R$)','','number','required min="0.01" step="0.01"')+input('motivo','Motivo','','text','required minlength="3" maxlength="600"')+'<p>O ajuste recompõe o saldo. Se a obrigação terminou, dispense o saldo correspondente.</p>','Registrar ajuste',id));break;
  case 'receipt-form':receiptModal(id);break;case 'receipt-edit':receiptModal(null,id);break;case 'receipt-delete':confirmAction('Excluir recebimento?','O valor volta a ficar pendente na cobrança.',()=>repo.remove(who(),'receipts',id));break;
  case 'modal-close':document.querySelector('#cc-dialog').close();break;case 'offer-filter':offerFilter=id;render();break;case 'notice-filter':noticeFilter=id;render();break;
  case 'notice-open': {
@@ -823,7 +831,12 @@ const CC=(()=>{
  async function submitForm(f){const data=Object.fromEntries(new FormData(f)),id=f.dataset.id;await conferirOperacao(f.dataset.form,id,data.request);switch(f.dataset.form){
  case 'trip-interrupt':await Caronas.viagem(repo,getOffer(),'encerrar',{motivo:data.motivo});document.querySelector('#cc-dialog').close();message('Viagem interrompida.');break;
  case 'live-start':confirmAction('Iniciar acompanhamento?','Registre cada embarque para avançar. O acesso ficará concentrado nesta viagem.',
-   ()=>getOffer()?.servidor?Caronas.viagem(repo,getOffer(),'iniciar'):repo.beginTrip(who(),id,data));break;
+   async()=>{
+     const o=getOffer();
+     if(!o?.servidor)return repo.beginTrip(who(),id,data);
+     if(data.fuelPrice)await Caronas.planejar(repo,o,'combustivel',{revisao:o.revisao,valor:data.fuelPrice});
+     return Caronas.viagem(repo,getOffer(),'iniciar');
+   });break;
  case 'live-finish':confirmAction('Finalizar viagem?','O pagamento será aberto para todos os passageiros que embarcaram.',
    ()=>getOffer()?.servidor?Caronas.viagem(repo,getOffer(),'encerrar',{distancia:data.actualKm}):encerrarUso(id,()=>repo.finishTrip(who(),id,data.actualKm)));break;
  case 'search':await Caronas.carregar(repo);search={...search,...data,submitted:true,point:point(data,'boarding')};render();break;
@@ -837,12 +850,14 @@ const CC=(()=>{
  case 'ride-review':repo.saveRideReview(who(),id,data.score,data.comment);document.querySelector('#cc-dialog').close();message('Avaliação salva.');break;
  case 'payment-terms': {
    const terms=readPaymentTerms(data);
-   repo.setPaymentTerms(who(),id,terms.paymentMode,terms.pixRecipient);
+   if(getOffer()?.servidor)await Caronas.planejar(repo,getOffer(),"pagamento",terms);else repo.setPaymentTerms(who(),id,terms.paymentMode,terms.pixRecipient);
    document.querySelector('#cc-dialog').close();message('Forma de pagamento atualizada.');break;
  }
- case 'payment-report':repo.reportPayment(who(),id,data);document.querySelector('#cc-dialog').close();message('Pagamento enviado para análise.');break;
- case 'payment-reject':repo.reviewPayment(who(),id,false,data.reason);document.querySelector('#cc-dialog').close();message('Pagamento recusado. O passageiro poderá corrigir os dados.');break;
- case 'receipt':repo.receipt(who(),data.request,data.amount,data.date,id||undefined);document.querySelector('#cc-dialog').close();message('Recebimento salvo.');break;
+ case 'waive':await Caronas.pagar(repo,id,'dispensar',{motivo:data.motivo},f.dataset.operacao??=crypto.randomUUID());document.querySelector('#cc-dialog').close();message('Dispensa registrada.');break;
+ case 'adjust':{const r=repo.data.receipts.find(r=>r.id===id);await Caronas.pagar(repo,r.request,'ajustar',{registro:id,valor:data.valor,motivo:data.motivo},f.dataset.operacao??=crypto.randomUUID());document.querySelector('#cc-dialog').close();message('Ajuste registrado.');break;}
+ case 'payment-report':if(pedidoRemoto(id))await Caronas.pagar(repo,id,'informar',{valor:data.amount,data:data.date,referencia:data.reference},f.dataset.operacao??=crypto.randomUUID());else repo.reportPayment(who(),id,data);document.querySelector('#cc-dialog').close();message('Pagamento enviado para análise.');break;
+ case 'payment-reject':{const p=repo.data.paymentReports.find(p=>p.id===id);if(p.servidor)await Caronas.pagar(repo,p.request,'recusar',{registro:id,motivo:data.reason},f.dataset.operacao??=crypto.randomUUID());else repo.reviewPayment(who(),id,false,data.reason);}document.querySelector('#cc-dialog').close();message('Pagamento recusado. O passageiro poderá corrigir os dados.');break;
+ case 'receipt':if(pedidoRemoto(data.request))await Caronas.pagar(repo,data.request,'receber',{valor:data.amount,data:data.date},f.dataset.operacao??=crypto.randomUUID());else repo.receipt(who(),data.request,data.amount,data.date,id||undefined);document.querySelector('#cc-dialog').close();message('Recebimento salvo.');break;
  case 'offer':if(step===0){draft={...draft,...data,direction:direction(draft),destination:direction(draft)==='from-campus'?data.destination:data.campus,originPoint:point(data,'origin'),destinationPoint:point(data,'destination'),route:null};assert(new Date(`${draft.date}T${draft.time}`)>new Date(),'Escolha data e horário futuros.');step=1;render();}else if(step===1){const v=vehicles().find(v=>v.id===data.vehicle);assert(v,'Selecione um veículo.');assert(+data.seats<=v.capacity&&Number.isInteger(+data.seats),'As vagas devem respeitar a capacidade.');const {pixKey,pixName,pixCity,...values}=data;
    const terms=id?{}:readPaymentTerms(data);
    draft={...draft,...values,...terms,approval:'Manual'};step=2;render();}else{assert(profileData.name&&profileData.phone,'Complete nome e telefone no perfil antes de publicar.');const antigo=id&&!getOffer()?.servidor;const chave=f.dataset.operacao??=crypto.randomUUID();const destino=antigo?(await Garagem.publicar(repo,{...draft,driverName:profileData.name,driverPhone:profileData.phone},id)).id:await Caronas.publicar(draft,id,chave);location.hash='gerenciar/'+destino;}break;

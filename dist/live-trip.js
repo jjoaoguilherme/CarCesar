@@ -41,7 +41,7 @@
       const released=!repo.unsettledTripPassenger(r);
       const ownPayment=r.user===user;
       return `<section class="cc-panel cc-live-payment"><h3>${esc(driver?r.name||'Passageiro':'Seu pagamento')}</h3>
-        <p>${payLabel} · Cobrado <strong>${money(repo.charge(r))}</strong> · Saldo <strong>${money(balance)}</strong></p>
+        ${r.servidor?'<p>Valor original '+money(r.original)+' · Dispensado '+money(r.dispensado)+'</p>':''}<p>${payLabel} · Cobrado <strong>${money(repo.charge(r))}</strong> · Saldo <strong>${money(balance)}</strong></p>
         ${balance===0?'<p class="cc-callout">Pagamento confirmado. Acesso liberado.</p>':
           r.payLater==='Aceito'?'<p class="cc-callout">Pagamento posterior autorizado. O saldo continua em Meus pagamentos.</p>':''}
         ${report?`<p>Pagamento de ${money(report.amount)} em análise · ${date(report.date)} · ${esc(report.reference)}</p>
@@ -54,8 +54,8 @@
         ${ownPayment&&balance>0&&!report&&r.payLater!=='Aguardando'?`<div class="cc-actions">
           ${offer.paymentMode==='pix'?button('pix-payment','Pagar agora com Pix',r.id,'primary'):button('payment-report','Informar pagamento',r.id,'primary')}
           ${!released?button('live-pay-later','Pagar depois',r.id):''}</div>`:''}
-        ${driver&&!report&&balance>0?button('receipt-form','Registrar pagamento recebido',r.id):''}
-        ${released&&!restrito?`<div class="cc-live-review"><h4>${driver?'Avaliar este passageiro':'Como foi sua carona?'}</h4>
+        ${driver&&!report&&balance>0?button('receipt-form','Registrar pagamento recebido',r.id):''}${driver&&r.servidor&&balance>0?button('waive','Dispensar saldo',r.id):''}
+        ${released&&!restrito&&!r.servidor?`<div class="cc-live-review"><h4>${driver?'Avaliar este passageiro':'Como foi sua carona?'}</h4>
           <p>${driver?'Conte como foi viajar com este passageiro.':'Avalie o motorista e a experiência da viagem.'} A avaliação é opcional.</p>
           ${reviewButton(r)}</div>`:''}
         ${ownPayment&&!released&&offer.paymentMode==='pix'&&!report&&r.payLater!=='Aguardando'?
