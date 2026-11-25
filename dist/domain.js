@@ -47,9 +47,9 @@ class Repository {
   return this.data.notifications.flatMap(notice=>{
    if(notice.user!==user)return [];
    const legacy=!notice.type&&notice.text.endsWith(' solicitou uma vaga.')&&notice.route.startsWith('gerenciar/');
-   if(notice.type!=='pending-request'&&!legacy)return [];
+   if(!notice.servidor&&notice.type!=='pending-request'&&!legacy)return [];
    const offerId=notice.offer||(legacy?notice.route.slice('gerenciar/'.length).split('?')[0]:'');
-   const offer=this.data.offers.find(row=>row.id===offerId&&row.owner===user);
+   const offer=this.data.offers.find(row=>row.id===offerId&&(notice.servidor||row.owner===user));
    return offer?[{notice,offer}]:[];
   });
  }
@@ -209,7 +209,7 @@ class Repository {
  conversationFor(user,id){
   const request=this.data.requests.find(r=>r.id===id);
   const offer=this.data.offers.find(o=>o.id===request?.offer);
-  if(!offer||offer.servidor||![offer.owner,request.user].includes(user))return null;
+  if(!offer||![offer.owner,request.user].includes(user))return null;
   const messages=(this.data.messages||[]).filter(m=>m.request===id);
   if(request.status!=='Aceita'&&!messages.length)return null;
   const driver=user===offer.owner;
@@ -253,7 +253,7 @@ class Repository {
  reviewTarget(user,id){
   const request=this.data.requests.find(r=>r.id===id&&r.present);
   const offer=this.data.offers.find(o=>o.id===request?.offer&&o.status==='Concluída');
-  if(!offer||offer.servidor||![offer.owner,request.user].includes(user))return null;
+  if(!offer||![offer.owner,request.user].includes(user))return null;
   return {offer,request,name:user===offer.owner?request.name||'Passageiro':offer.driverName||'Motorista'};
  }
  rideReview(user,id){

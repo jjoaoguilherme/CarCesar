@@ -138,4 +138,27 @@ BoundedContext Financeiro implements CobrancasEResultados {
 }
 BoundedContext Comunicacao implements ComunicacaoDaCarona {
     domainVisionStatement = "Entregar avisos aos envolvidos e manter conversas privadas por participação."
+    Aggregate Conversas {
+        Entity Mensagem {
+            aggregateRoot
+            String identificador
+            String pedido
+            String remetente
+            String destinatario
+            String texto
+            Date enviadaEm
+            Date lidaEm
+        }
+    }
+    Aggregate CentralDeAvisos {
+        Entity Aviso {
+            aggregateRoot
+            String identificador
+            String destinatario
+            String oferta
+            String texto
+            String destino
+            boolean lido
+        }
+    }
 }

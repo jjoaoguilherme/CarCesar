@@ -11,6 +11,7 @@ public interface Pedidos extends Repository<Pedido,UUID> {
     List<Ocupacao> ocupacao();
     int countByOfertaAndSituacao(UUID oferta,String situacao);
     List<Pedido> findByOfertaAndOrdemIsNotNullOrderByOrdemAsc(UUID oferta);
+    List<Pedido> findByOferta(UUID oferta);
     Pedido save(Pedido pedido);
     Optional<Pedido> findById(UUID id);
     boolean existsByOfertaAndPassageiroAndSituacaoIn(UUID oferta,UUID passageiro,List<String> situacoes);

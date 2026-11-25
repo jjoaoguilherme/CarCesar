@@ -5,7 +5,7 @@ const CC=(()=>{
  const storageKey='carcesar.data.v2.'+who();
  let stored;
  try{stored=JSON.parse(localStorage.getItem(storageKey));}catch{}
- const repo=new Repository(stored?.version===1?{...stored,vehicles:[],fuel:[]}:empty(),d=>localStorage.setItem(storageKey,JSON.stringify({...d,offers:d.offers.filter(o=>!o.servidor),requests:d.requests.filter(r=>!r.servidor),vehicles:stored?.vehicles||[],fuel:stored?.fuel||[]})));
+ const repo=new Repository(stored?.version===1?{...stored,vehicles:[],fuel:[]}:empty(),d=>localStorage.setItem(storageKey,JSON.stringify({...d,messages:(d.messages||[]).filter(m=>!m.servidor),notifications:d.notifications.filter(n=>!n.servidor),offers:d.offers.filter(o=>!o.servidor),requests:d.requests.filter(r=>!r.servidor),vehicles:stored?.vehicles||[],fuel:stored?.fuel||[]})));
  let area='driver',view='',selected='',toast='',step=0,draft={},filters={},search={},offerFilter='Todas',noticeFilter='Não lidas',noticeRide='',noticeStatus='all',month=new Date().toISOString().slice(0,7),day='',csvRows=[];
  function demoSearch(sense='to-campus'){
    const sample=repo.data.offers.find(o=>o.owner!==demo.user&&o.status==='Aberta'&&direction(o)===sense);
@@ -60,7 +60,7 @@ const CC=(()=>{
  const distance=(a,b)=>{const r=n=>n*Math.PI/180;return 6371*2*Math.asin(Math.sqrt(Math.sin(r(a.lat-b.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(a.lon-b.lon)/2)**2));};
  const summary=(o,request)=>`${directionBadge(o)}<dl class="cc-facts"><div><dt>Data e horário</dt><dd>${date(o.date)} · ${esc(o.time)}</dd></div><div><dt>Vagas disponíveis</dt><dd>${repo.free(o)} de ${o.seats}</dd></div><div><dt>${request?.status==='Aceita'?'Seu preço confirmado':request?'Preço do seu pedido':'Preço por pessoa'}</dt><dd>${money(repo.priceFor(request,o))}</dd></div><div><dt>Aprovação</dt><dd>${esc(o.approval)}</dd></div></dl>`;
  const missing=()=>emptyState('Carona indisponível','Não encontramos esta carona para a sua conta.',link(area==='driver'?'ofertas':'buscar','Voltar à minha área'));
- const chatLink=id=>pedidoRemoto(id)?'':link('mensagens/'+encodeURIComponent(id),'Enviar mensagem');
+ const chatLink=id=>link('mensagens/'+encodeURIComponent(id),'Enviar mensagem');
  const chatUnread=chat=>chat.messages.filter(m=>m.to===who()&&!m.readAt).length;
  function messagesPage(){
    const chats=repo.conversations(who());
@@ -526,7 +526,7 @@ const CC=(()=>{
    ${demo.role==='motorista'?'<a class="cc-button" href="previa-administracao.html?demo=1">Administração</a>':''}
    <button class="cc-button" type="button" data-cc="demo-reset">Recomeçar exemplo</button></div></div>`:''}
    ${screen[2]()}</section>`;document.title=screen[0]+' — CarCesar';initMaps();if(view==='mensagens')scrollChat();window.CCTour?.screen({area,view:locked?'viagem':view});}
- function open(path){const required=activeTripPath();if(required&&path!==required){path=required;window.history.replaceState(null,'','#'+required);}const [route,id]=path.split('?')[0].split('/');const name=route==='conferir-pagamentos'?'recebimentos':route;if(!screens[name]||name==='roteiro'&&!demo)return false;const previous=view,oldId=selected;view=name;selected=id||'';if(view==='notificacoes'&&previous!==view)noticeFilter='Não lidas';if(view==='roteiro')area=demo.role==='motorista'?'driver':'passenger';if(['buscar','carona','minhas-caronas','pagamentos'].includes(view))area='passenger';else if(['ofertas','criar','editar','gerenciar','viagem','financeiro','tendencias-financeiras','recebimentos','veiculos','abastecimentos'].includes(view))area='driver';if(view==='mensagens'&&selected){const chat=repo.conversationFor(who(),selected);if(chat){area=chat.driver?'driver':'passenger';try{repo.readConversation(who(),selected);}catch{}}}const sample=new URLSearchParams(path.split('?')[1]).get('exemplo');
+ function open(path){const required=activeTripPath();if(required&&path!==required){path=required;window.history.replaceState(null,'','#'+required);}const [route,id]=path.split('?')[0].split('/');const name=route==='conferir-pagamentos'?'recebimentos':route;if(!screens[name]||name==='roteiro'&&!demo)return false;const previous=view,oldId=selected;view=name;selected=id||'';if(view==='notificacoes'&&previous!==view)noticeFilter='Não lidas';if(view==='roteiro')area=demo.role==='motorista'?'driver':'passenger';if(['buscar','carona','minhas-caronas','pagamentos'].includes(view))area='passenger';else if(['ofertas','criar','editar','gerenciar','viagem','financeiro','tendencias-financeiras','recebimentos','veiculos','abastecimentos'].includes(view))area='driver';if(view==='mensagens'&&selected){const chat=repo.conversationFor(who(),selected);if(chat){area=chat.driver?'driver':'passenger';try{if(!chat.request.servidor)repo.readConversation(who(),selected);}catch{}}}const sample=new URLSearchParams(path.split('?')[1]).get('exemplo');
    const example=demo&&view==='criar'&&sample;
    if(demo&&view==='buscar'&&sample==='volta')search=demoSearch('from-campus');
    if(['criar','editar'].includes(view)&&(previous!==view||oldId!==selected||example)){
@@ -723,12 +723,13 @@ const CC=(()=>{
  case 'notice-open': {
    const entry=repo.requestNotices(who()).find(entry=>entry.notice.id===id);
    assert(entry,'Notificação indisponível.');
+   if(entry.notice.servidor){await Caronas.lerAvisos(repo,[id]);location.hash=entry.notice.route;break;}
    repo.readRequestNotices(who(),[id]);
    location.hash='gerenciar/'+entry.offer.id+'?tab=Solicita%C3%A7%C3%B5es';
    break;
  }
- case 'read':repo.readRequestNotices(who(),[id]);render();break;
- case 'read-all':repo.readRequestNotices(who(),filteredNotices()
+ case 'read':await Caronas.lerAvisos(repo,[id]);repo.readRequestNotices(who(),[id]);render();break;
+ case 'read-all':await Caronas.lerAvisos(repo,filteredNotices().filter(e=>e.notice.servidor&&(!noticeRide||e.offer.id===noticeRide)).map(e=>e.notice.id));repo.readRequestNotices(who(),filteredNotices()
    .filter(entry=>!noticeRide||entry.offer.id===noticeRide).map(entry=>entry.notice.id));render();break;
  case 'history-day':day=id;render();break;case 'wizard-back':step=Math.max(0,step-1);render();break;
  case 'accept':
@@ -826,7 +827,7 @@ const CC=(()=>{
  case 'change-price':if(pedidoRemoto(id)){await Caronas.planejar(repo,getOffer(),'pedidos/'+id+'/preco',{versao:Number(data.versao),centavos:Math.round(Number(data.price)*100)});}else repo.changePendingPrice(who(),id,data.price);document.querySelector('#cc-dialog').close();message('Preço atualizado. Aguardando concordância em Minhas caronas.');break;
  case 'fuel-reference':if(getOffer().servidor){const o=getOffer();await Caronas.planejar(repo,o,'combustivel',{revisao:o.revisao,valor:data.fuelPrice});}else repo.setFuelReference(who(),id,data.fuelPrice);document.querySelector('#cc-dialog').close();message('Estimativa de combustível atualizada.');break;
  case 'chat-message':
-   repo.sendMessage(who(),id,data.body);render();document.querySelector('#cc-message-body')?.focus();break;
+   if(pedidoRemoto(id)){await Caronas.mensagem(repo,id,data.body,f.dataset.operacao??=crypto.randomUUID());}else repo.sendMessage(who(),id,data.body);render();document.querySelector('#cc-message-body')?.focus();break;
  case 'ride-review':repo.saveRideReview(who(),id,data.score,data.comment);document.querySelector('#cc-dialog').close();message('Avaliação salva.');break;
  case 'payment-terms': {
    const terms=readPaymentTerms(data);
@@ -868,12 +869,16 @@ const CC=(()=>{
  document.addEventListener('submit',async e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;try{await submitForm(f);}catch(error){f.querySelector('.cc-form-error').textContent=error.name==='QuotaExceededError'?'Não foi possível salvar. Libere espaço no navegador e tente novamente.':error.message;}finally{b.disabled=false;}});
  let atualizando=false;
  setInterval(async()=>{
-   if(atualizando||document.hidden||!['gerenciar','minhas-caronas'].includes(view)
-     ||document.querySelector('#workspace-page')?.hidden||document.querySelector('#cc-dialog[open], [data-cc]:disabled'))return;
+   if(atualizando||document.hidden||!['gerenciar','minhas-caronas','mensagens','notificacoes'].includes(view)
+     ||document.querySelector('#workspace-page')?.hidden||document.querySelector('#cc-dialog[open], [data-cc]:disabled')||document.activeElement?.matches('textarea'))return;
    const destino=location.hash;
    atualizando=true;
    try{
-     if(await Caronas.carregar(repo,true)&&destino===location.hash&&!document.querySelector('#cc-dialog[open]')){
+     if(view==='mensagens'||view==='notificacoes'){
+       await Caronas.comunicacao(repo);
+       if(view==='mensagens'&&selected)await Caronas.lerConversa(repo,selected);
+     }
+     if((await Caronas.carregar(repo,true)||['mensagens','notificacoes'].includes(view))&&destino===location.hash&&!document.querySelector('#cc-dialog[open]')){
        render();await ordenarAoAbrir();
      }
    }catch{

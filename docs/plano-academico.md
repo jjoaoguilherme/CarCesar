@@ -85,7 +85,7 @@ Cada etapa requer aprovação explícita. Ao concluir uma etapa, mostrar o resul
 | 3. Perfil e administração | Perfil, progresso dos guias, busca administrativa, bloqueio e reativação | Vincular guias à conta, modelar restrições, aplicar Decorator à auditoria e provar bloqueio via API. |
 | 4. Garagem | Veículos e abastecimentos por motorista | Modelar capacidade, placa ativa e referência de combustível. Testar persistência e isolamento entre proprietários. |
 | 5. Ofertas e pedidos | Publicar ida e volta, buscar, solicitar, desistir, cancelar e encerrar pedidos vencidos | Ampliar o agregado Oferta. Testar em duas sessões que pendência não ocupa vaga. |
-| 6. Planejamento e aceite (em revisão) | Rotas, seleção provisória, viabilidade, revisão individual do preço e aceite definitivo do grupo | Documentar e testar Strategy. Exercitar última vaga concorrente, desistência simultânea, preço desatualizado e indisponibilidade de rota. |
+| 6. Planejamento e aceite (aprovada) | Rotas, seleção provisória, viabilidade, revisão individual do preço e aceite definitivo do grupo | Documentar e testar Strategy. Exercitar última vaga concorrente, desistência simultânea, preço desatualizado e indisponibilidade de rota. |
 | 7. Comunicação | Conversas privadas, leitura, notificações e filtros | Modelar eventos e aplicar Observer. Testar o aviso e a conversa entre dois participantes e a privacidade diante de um terceiro. |
 | 8. Viagem | Partida, embarques sequenciais e correções, retomada na tela restrita, encerramento normal ou excepcional | Separar percurso de resolução financeira. Testar ausência sem cobrança, sessões restritas, interrupção e repetição do encerramento. |
 | 9. Pagamento | Pix por saldo, pagamento externo, conferência, adiamento, dispensa, ajustes e liberação | Modelar Cobrança e Recebimento. Testar valores parciais, confirmação única e liberação individual com dois passageiros. |
@@ -100,3 +100,9 @@ Uma **parada selecionada** tem posição no trajeto e continua pendente. O **ace
 A gestão usa Strategy ao ordenar candidatos. A função de proximidade mede a linha reta até a referência do sentido escolhido. A de desvio compara o acréscimo calculado para as inserções na rota. Ambas usam o mesmo desempate por data e identificador. O teste de ordenação exercita os dois critérios no mesmo conjunto. O agregado serializa mudanças em cada oferta e confirma o grupo numa transação. Os cenários de duas sessões cobrem a última vaga, o conflito de versão, a desistência e o rollback do grupo.
 
 As referências visuais registram o [planejamento com percurso](referencias/telas/etapa-6/planejamento-com-percurso.png), a [seleção sem coordenadas](referencias/telas/etapa-6/selecao-do-motorista.png) e a [concordância do passageiro](referencias/telas/etapa-6/revisao-do-preco.png). Na validação do percurso, foram usados pontos de teste no Recife. A indisponibilidade do roteador foi exercitada em sessão de teste independente.
+
+### Etapa 7 · Comunicação
+
+As conversas pertencem ao pedido de vaga, com remetente e destinatário definidos pelo servidor. Cada envio usa uma chave de repetição. A leitura registra a data apenas para o destinatário. O histórico continua acessível aos envolvidos depois do encerramento da participação. Texto é escapado pela interface.
+
+O padrão Observer usa eventos da aplicação e um observador síncrono para persistir avisos na mesma transação da operação. Um rollback do aceite em grupo também desfaz seus avisos. A central conserva avisos lidos, filtros por oferta e situação e links para o detalhe do destinatário.

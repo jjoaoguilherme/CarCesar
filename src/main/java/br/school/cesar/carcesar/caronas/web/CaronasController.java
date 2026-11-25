@@ -10,8 +10,29 @@ import org.springframework.http.HttpStatus;
 
 @RestController @RequestMapping("/api/caronas")
 class CaronasController {
+    private final br.school.cesar.carcesar.comunicacao.infraestrutura.Central central;
+    private final br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas;
     private final Caronas caronas;
-    CaronasController(Caronas caronas){this.caronas=caronas;}
+    CaronasController(Caronas caronas,br.school.cesar.carcesar.comunicacao.infraestrutura.Central central,
+            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas){
+        this.caronas=caronas;this.central=central;this.conversas=conversas;
+    }
+    record Comunicacao(List<Map<String,Object>> avisos,List<Map<String,Object>> mensagens) {}
+    @GetMapping("/comunicacao")
+    Comunicacao comunicacao(@RequestAttribute Estudante estudante){
+        return new Comunicacao(central.avisos(estudante.id()),conversas.listar(estudante.id()));
+    }
+    @PutMapping("/avisos/lidos") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void lerAvisos(@RequestAttribute Estudante estudante,@RequestBody List<UUID> ids){central.ler(estudante.id(),ids);}
+    record Texto(String texto) {}
+    @PostMapping("/conversas/{pedido}") @ResponseStatus(HttpStatus.CREATED)
+    void mensagem(@RequestAttribute Estudante estudante,@PathVariable UUID pedido,
+            @RequestHeader("Idempotency-Key") UUID chave,@RequestBody Texto texto){
+        conversas.enviar(estudante.id(),pedido,chave,texto.texto());
+    }
+    @PutMapping("/conversas/{pedido}/leitura") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void lerConversa(@RequestAttribute Estudante estudante,@PathVariable UUID pedido){conversas.ler(estudante.id(),pedido);}
+
     @GetMapping Caronas.Painel listar(@RequestAttribute Estudante estudante){return caronas.consultar(estudante.id());}
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     UUID publicar(@RequestAttribute Estudante estudante,@RequestHeader("Idempotency-Key") UUID chave,@RequestBody Oferta.Dados dados){

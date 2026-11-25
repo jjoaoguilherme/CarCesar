@@ -105,3 +105,9 @@ A identidade, o perfil editável, os guias, as decisões administrativas, os ve�
 O backend está organizado por contexto. Em `financeiro/`, `dominio` representa e valida o relatório, `aplicacao` define a porta de armazenamento, `infraestrutura` implementa essa porta com JPA e `web` mantém o contrato HTTP usado pelo frontend. Domínio e porta dependem apenas de Java. Os próximos contextos seguem essa direção de dependências conforme seus casos de uso forem implementados.
 
 O [plano acadêmico](docs/plano-academico.md) relaciona linguagem, jornadas, etapas, testes e padrões. O [mapa dos contextos](docs/modelagem/carcesar.cml) importa os [subdomínios](docs/modelagem/subdominios.cml). As telas de referência e os materiais anteriores estão em `docs/referencias/`. O enunciado da disciplina está em `docs/referencias/documentos/Trabalho em grupo.pdf`.
+
+## Mensagens e notificações
+
+Após o aceite, abra **Enviar mensagem** no pedido ou **Mensagens** no menu. A conversa fica disponível nas duas contas e conserva seu histórico depois da desistência ou do cancelamento. Cada mensagem tem até 600 caracteres. O destinatário marca a leitura ao abrir a conversa.
+
+A central **Notificações** abre em Não lidas e reúne pedidos, confirmações, revisões de preço e cancelamentos. Abra o aviso para acessar a carona e marcá-lo como lido. Os filtros por carona e situação também se aplicam à ação de marcar avisos como lidos.

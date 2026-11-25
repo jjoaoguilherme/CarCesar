@@ -64,5 +64,13 @@ const Caronas = (()=>{
     finally {await carregar(repo);}
   }
   const percurso=(o,rota)=>api('/'+o.id+'/percurso','PUT',{revisao:o.revisao,rota});
-  return {planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
+  async function comunicacao(repo){
+    const dados=await api('/comunicacao');
+    repo.data.notifications=[...repo.data.notifications.filter(n=>!n.servidor),...dados.avisos];
+    repo.data.messages=[...(repo.data.messages||[]).filter(m=>!m.servidor),...dados.mensagens];
+  }
+  async function lerAvisos(repo,ids){await api('/avisos/lidos','PUT',ids);await comunicacao(repo);}
+  async function lerConversa(repo,id){await api('/conversas/'+id+'/leitura','PUT');await comunicacao(repo);}
+  async function mensagem(repo,id,texto,chave){await api('/conversas/'+id,'POST',{texto},chave);await comunicacao(repo);}
+  return {comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
 })();

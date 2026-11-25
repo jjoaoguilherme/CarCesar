@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.Repository;
 
 public interface Ofertas extends Repository<Oferta,UUID> {
-    Oferta save(Oferta oferta);
+    Oferta saveAndFlush(Oferta oferta);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("from Oferta where id=:id") Optional<Oferta> travar(UUID id);
     @Query("select id from Oferta where situacao='Aberta' and partida<=:agora order by id")

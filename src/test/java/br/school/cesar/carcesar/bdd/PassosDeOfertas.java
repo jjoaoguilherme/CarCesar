@@ -127,6 +127,24 @@ public class PassosDeOfertas {
         assertEquals("Aceita",aceito.get("status").asText());
         assertEquals(900,aceito.get("quotedPrice").asInt());
         assertEquals(2,aceito.get("revisions").size());
+        UUID mensagem=UUID.randomUUID();
+        var corpo=Map.of("texto","Encontro na portaria <b>principal</b>.");
+        http(dono,"POST","caronas/conversas/"+segundo,corpo,mensagem,201);
+        http(dono,"POST","caronas/conversas/"+segundo,corpo,mensagem,201);
+        http(a,"POST","caronas/conversas/"+segundo,corpo,UUID.randomUUID(),404);
+        var comunicacao=http(b,"GET","caronas/comunicacao",null,null,200);
+        assertEquals(1,comunicacao.get("mensagens").size());
+        assertEquals(corpo.get("texto"),comunicacao.at("/mensagens/0/body").asText());
+        assertEquals(0,http(a,"GET","caronas/comunicacao",null,null,200).get("mensagens").size());
+        assertTrue(comunicacao.get("avisos").size()>=3);
+        String aviso=comunicacao.at("/avisos/0/id").asText();
+        http(a,"PUT","caronas/avisos/lidos",List.of(aviso),null,204);
+        assertFalse(http(b,"GET","caronas/comunicacao",null,null,200).at("/avisos/0/read").asBoolean());
+        http(b,"PUT","caronas/avisos/lidos",List.of(aviso),null,204);
+        http(b,"PUT","caronas/conversas/"+segundo+"/leitura",null,null,204);
+        assertTrue(http(b,"GET","caronas/comunicacao",null,null,200).at("/avisos/0/read").asBoolean());
+        assertFalse(http(dono,"GET","caronas/comunicacao",null,null,200).at("/mensagens/0/readAt").isNull());
+
         http(dono,"PUT",caminho+"recusar",null,null,409);
         var mudanca=new HashMap<>(dados(false));mudanca.put("seats",2);mudanca.put("origin","Outra origem");
         http(dono,"PUT","caronas/"+ida,mudanca,null,409);
@@ -135,6 +153,8 @@ public class PassosDeOfertas {
         situacao(ida,"Fechada",204);situacao(ida,"Aberta",409);
         http(b,"PUT",caminho+"desistir",null,null,204);situacao(ida,"Aberta",204);
         assertEquals(1,oferta(a).get("livres").asInt());assertTrue(oferta(b).get("veiculo").isNull());
+        http(b,"POST","caronas/conversas/"+segundo,Map.of("texto","Após desistência"),UUID.randomUUID(),409);
+        assertEquals(1,http(b,"GET","caronas/comunicacao",null,null,200).get("mensagens").size());
         http(dono,"PUT",base()+"pedidos/"+primeiro+"/cancelar",null,null,204);
         assertEquals("Cancelada",painel(a).at("/pedidos/0/status").asText());
         situacao(ida,"Cancelada",204);situacao(volta,"Cancelada",204);

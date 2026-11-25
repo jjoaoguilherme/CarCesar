@@ -255,11 +255,15 @@ async function route() {
   const telaGaragem = ['veiculos','abastecimentos','criar','editar','ofertas','financeiro','tendencias-financeiras'];
   const destino=rota.slice(1).split(/[/?]/)[0];
   const usaGaragem=telaGaragem.includes(destino);
-  const usaCaronas=['criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem'].includes(destino);
+  const usaCaronas=['criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes'].includes(destino);
   if (usaGaragem||usaCaronas) {
     try {
       if(usaGaragem)await Garagem.carregar(CC.repo);
-      if(usaCaronas)await Caronas.carregar(CC.repo);
+      if(usaCaronas){
+        await Caronas.carregar(CC.repo);
+        await Caronas.comunicacao(CC.repo);
+        if(destino==='mensagens'&&rota.split('/')[1])await Caronas.lerConversa(CC.repo,rota.split('/')[1]);
+      }
     }
     catch (erro) {
       if (location.hash !== rota) return;

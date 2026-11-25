@@ -12,12 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service @Transactional
 public class Caronas {
+    private final org.springframework.context.ApplicationEventPublisher eventos;
+    private void avisar(UUID aluno,Oferta oferta,String texto) {
+        eventos.publishEvent(new br.school.cesar.carcesar.comunicacao.dominio.Acontecimento(
+            aluno,oferta.id(),texto,(aluno.equals(oferta.dono())?"gerenciar/":"carona/")+oferta.id()));
+    }
     private final Contas contas;
     private final Ofertas ofertas;
     private final Pedidos pedidos;
     private final RegistrosDeGaragem garagem;
     private static final List<String> ATIVOS=List.of("Pendente","Aceita");
-    public Caronas(Contas contas,Ofertas ofertas,Pedidos pedidos,RegistrosDeGaragem garagem) {
+    public Caronas(Contas contas,Ofertas ofertas,Pedidos pedidos,RegistrosDeGaragem garagem,org.springframework.context.ApplicationEventPublisher eventos) {
+        this.eventos=eventos;
         this.contas=contas;this.ofertas=ofertas;this.pedidos=pedidos;this.garagem=garagem;
     }
     private LocalDateTime agora(){return LocalDateTime.now(ZoneId.of("America/Recife"));}
@@ -76,14 +82,21 @@ public class Caronas {
         if (!criar && grupo(o).size()>d.seats().intValueExact())
             throw new Oferta.Conflito("Remova paradas da seleção antes de reduzir as vagas.");
         o.configurar(d,v,agora(),!criar&&pedidos.existsByOfertaAndSituacaoIn(id,ATIVOS),ocupadas(id));
-        ofertas.save(o);return id;
+        ofertas.saveAndFlush(o);return id;
     }
     private int ocupadas(UUID id) { return pedidos.countByOfertaAndSituacao(id,"Aceita"); }
     private void mudar(Oferta o,String situacao,LocalDateTime hora) {
         if ("Cancelada".equals(situacao) || "Fechada".equals(situacao) && grupo(o).stream().anyMatch(p -> !p.aceito()))
             o.atualizarPlano(true);
+        if(!o.situacao().equals(situacao)) for(var p:pedidos.findByOferta(o.id())) {
+            if(Set.of("Pendente","Aceita").contains(p.resumo().status()))
+                avisar(p.resumo().user(),o,"Oferta "+situacao.toLowerCase()+".");
+        }
         o.mudar(situacao,hora);
-        if(!situacao.equals("Aberta"))pedidos.encerrar(o.id(),situacao.equals("Cancelada")?"Cancelada":"Encerrada");
+        if(!situacao.equals("Aberta")) for(var p:pedidos.findByOferta(o.id())) {
+            if(p.resumo().status().equals("Pendente") || situacao.equals("Cancelada")&&p.aceito())
+                p.finalizar(situacao.equals("Cancelada")?"Cancelada":"Encerrada");
+        }
     }
     public void mudar(UUID aluno,UUID id,String situacao) {
         titular(aluno);
@@ -107,6 +120,7 @@ public class Caronas {
         if (ocupadas(oferta)>=o.dados().seats().intValueExact()) throw new Oferta.Conflito("Não há vagas livres.");
         if(pedidos.existsByOfertaAndPassageiroAndSituacaoIn(oferta,aluno,ATIVOS))throw new Oferta.Conflito("Você já tem uma solicitação ativa.");
         pedidos.save(new Pedido(id,o,aluno,pessoa.nome(),parada,ponto));
+        avisar(o.dono(),o,pessoa.nome()+" solicitou uma vaga.");
     }
     private List<Pedido> grupo(Oferta o) {
         return pedidos.findByOfertaAndOrdemIsNotNullOrderByOrdemAsc(o.id());
@@ -148,7 +162,10 @@ public class Caronas {
         if (novos.isEmpty() || !novos.stream().map(Pedido::id).toList().equals(esperados)
                 || ocupadas(id)+novos.size()>o.dados().seats().intValueExact())
             throw new Oferta.Conflito("Confira os passageiros selecionados e as vagas.");
-        novos.forEach(Pedido::aceitar);
+        novos.forEach(p -> {
+            p.aceitar();
+            avisar(p.resumo().user(),o,"Sua vaga foi confirmada.");
+        });
         o.atualizarPlano(false);
     }
     public void preco(UUID aluno, UUID id, UUID participante, Long versao, Long centavos, boolean concordar) {
@@ -163,6 +180,8 @@ public class Caronas {
             if (centavos == null) throw new IllegalArgumentException("Informe o novo preço.");
             p.revisar(versao,centavos);
         }
+        avisar(concordar?o.dono():p.resumo().user(),o,
+                concordar?"O passageiro concordou com o novo preço.":"O preço do pedido foi revisado. Confira e manifeste sua concordância.");
         o.atualizarPlano(false);
     }
     public long percurso(UUID aluno, UUID id, Long revisao, Oferta.Rota rota) {
@@ -196,9 +215,11 @@ public class Caronas {
         if(!p.aceito()&&!o.partida().isAfter(agora())&&o.situacao().equals("Aberta")){mudar(o,"Fechada",agora());return;}
         if (!Set.of("Aberta","Fechada").contains(o.situacao())) throw new Oferta.Conflito("A viagem já foi encerrada.");
         boolean compunhaRota = p.ordem() != null;
+        boolean alterou = !r.status().equals("recusar".equals(acao)?"Recusada":"Cancelada");
         if ("cancelar".equals(acao) && !p.aceito() && !"Cancelada".equals(r.status()))
             throw new Oferta.Conflito("Esta participação ainda não está confirmada.");
         p.finalizar("recusar".equals(acao) ? "Recusada" : "Cancelada");
         if (compunhaRota) o.atualizarPlano(true);
+        if (alterou) avisar(desistir?o.dono():r.user(),o,desistir?"O passageiro desistiu da carona.":"Sua participação foi "+p.resumo().status().toLowerCase()+".");
     }
 }
