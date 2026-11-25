@@ -41,6 +41,7 @@ const Caronas = (()=>{
     }
     repo.data.offers=[...repo.data.offers.filter(o=>!o.servidor),...ofertas];
     repo.data.requests=[...repo.data.requests.filter(r=>!r.servidor),...pedidos];
+    await viagens(repo);
     return true;
   }
   async function publicar(dados,id,chave){
@@ -64,6 +65,21 @@ const Caronas = (()=>{
     finally {await carregar(repo);}
   }
   const percurso=(o,rota)=>api('/'+o.id+'/percurso','PUT',{revisao:o.revisao,rota});
+  async function viagens(repo){
+    const painel=await api('/viagens');repo.restrita=painel.restrita;
+    for(const v of painel.viagens){
+      const o=repo.data.offers.find(o=>o.id===v.OFERTA);if(!o)continue;
+      Object.assign(o,{liveTrip:true,tripStatus:v.ESTADO,started:v.INICIADA,completed:v.ENCERRADA,actualKm:v.DISTANCIA});
+    }
+    for(const e of painel.embarques){
+      const r=repo.data.requests.find(r=>r.id===e.PEDIDO);if(!r)continue;
+      Object.assign(r,{boardingState:e.ESTADO,present:e.ESTADO==='Embarcou',tripReleased:e.LIBERADO});
+    }
+  }
+  async function viagem(repo,o,acao,dados,chave){
+    await api('/'+o.id+'/viagem/'+acao,acao.startsWith('embarques/')?'PUT':'POST',dados,chave);
+    await carregar(repo);await comunicacao(repo);
+  }
   async function comunicacao(repo){
     const dados=await api('/comunicacao');
     repo.data.notifications=[...repo.data.notifications.filter(n=>!n.servidor),...dados.avisos];
@@ -72,5 +88,5 @@ const Caronas = (()=>{
   async function lerAvisos(repo,ids){await api('/avisos/lidos','PUT',ids);await comunicacao(repo);}
   async function lerConversa(repo,id){await api('/conversas/'+id+'/leitura','PUT');await comunicacao(repo);}
   async function mensagem(repo,id,texto,chave){await api('/conversas/'+id,'POST',{texto},chave);await comunicacao(repo);}
-  return {comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
+  return {viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
 })();

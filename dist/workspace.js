@@ -267,7 +267,7 @@ const CC=(()=>{
    const confirmed=repo.confirmed(o.id).length;
    const stages=['Solicitações abertas','Preparar partida','Em viagem','Concluída'];
    const current=['Aberta','Fechada','Em andamento','Concluída'].indexOf(o.status);
-   const next=o.servidor?'':current===1?link('viagem/'+o.id,'Preparar partida',true):
+   const next=current===1?link('viagem/'+o.id,'Preparar partida',true):
      current===2?link('viagem/'+o.id,'Acompanhar viagem',true):
      current===3?link('viagem/'+o.id,'Ver viagem',true):'';
    const editable=current===0||current===1;
@@ -299,18 +299,21 @@ const CC=(()=>{
  }
  function liveTripPage(){
    const offer=getOffer();
-   if(offer?.servidor)return offer.owner===who()?management():detail();
+
    if(offer&&(offer.liveTrip||['Fechada','Em andamento'].includes(offer.status)))
      return (demo&&offer.demoPassengerJourney?`<section class="cc-demo-controls"><strong>Controles da demonstração</strong>
        <p>Use estes atalhos para testar o que aconteceria no outro perfil.</p><div class="cc-actions">
        ${offer.status==='Em andamento'?button('demo-arrive','Simular chegada',offer.id):''}
        <a class="cc-button" href="?demo=${demo.role==='passageiro'?'motorista':'passageiro'}#viagem/${offer.id}">
          Testar como ${demo.role==='passageiro'?'motorista':'passageiro'}</a></div></section>`:'')+
-       CarCesarLiveTrip.render({repo,user:who(),id:offer.id,esc,money,date,button,link,form,input,demo,reviewButton});
+       CarCesarLiveTrip.render({repo,user:who(),id:offer.id,esc,money,date,button,link,form,input,demo,reviewButton})+
+       (offer.servidor?repo.confirmed(offer.id).filter(r=>offer.owner===who()||r.user===who()).map(r=>panel('Conversa com '+esc(offer.owner===who()?r.name:offer.driverName),
+         (repo.data.messages||[]).filter(m=>m.request===r.id).map(m=>'<p>'+esc(m.body)+'</p>').join('')+
+         form('chat-message','<textarea name="body" maxlength="600" required aria-label="Mensagem"></textarea>','Enviar',r.id))).join(''):'');
    return trip();
  }
  function tripsPage(){
-   const rows=repo.data.offers.filter(o=>!o.servidor).filter(o=>o.owner===who()&&
+   const rows=repo.data.offers.filter(o=>o.owner===who()&&
      (['Fechada','Em andamento'].includes(o.status)||o.liveTrip&&o.status==='Concluída')||
      repo.confirmed(o.id).some(r=>r.user===who())&&
        (o.status==='Em andamento'||o.liveTrip&&o.status==='Concluída'));
@@ -320,6 +323,7 @@ const CC=(()=>{
        emptyState('Nenhuma viagem no momento','As caronas prontas para sair e em andamento aparecem aqui.'));
  }
  function activeTripPath(){
+   if(repo.restrita)return 'viagem/'+repo.restrita;
    const active=repo.activeTrip(who());
    return active?'viagem/'+active.id:null;
  }
@@ -660,9 +664,10 @@ const CC=(()=>{
    assert(offer,'Viagem indisponível.');
    confirmAction(a==='live-board-yes'?'Confirmar embarque?':'Registrar ausência?',
      a==='live-board-yes'?'O passageiro passará a acompanhar a viagem.':'Este passageiro não será cobrado pela viagem.',
-     ()=>repo.recordBoarding(who(),offer.id,id,a==='live-board-yes'));
+     ()=>offer.servidor?Caronas.viagem(repo,offer,'embarques/'+id,{estado:a==='live-board-yes'?'Embarcou':'Não embarcou'},crypto.randomUUID()):repo.recordBoarding(who(),offer.id,id,a==='live-board-yes'));
    break;
  }
+ case 'trip-interrupt':modal('Interromper viagem',form('trip-interrupt',input('motivo','Motivo','','text','required maxlength="600"')+'<p>Todos serão liberados e esta viagem ficará sem cobrança.</p>','Confirmar interrupção',id));break;
  case 'live-pay-later':repo.askPayLater(who(),id);message('Pedido enviado. Aguarde o motorista.');break;
  case 'live-later-yes':repo.decidePayLater(who(),id,true);message('Pagamento posterior autorizado.');break;
  case 'live-later-no':repo.decidePayLater(who(),id,false);message('O passageiro deverá pagar agora.');break;
@@ -816,10 +821,11 @@ const CC=(()=>{
  case 'csv-confirm':{const temp=new Repository(JSON.parse(JSON.stringify(repo.data)));csvRows.forEach(r=>temp.receipt(who(),r.request,r.amount,r.date));repo.transaction(()=>{repo.data=temp.data;});csvRows=[];document.querySelector('#cc-dialog').close();message('Recebimentos importados. Saldos atualizados.');break;}
  }}
  async function submitForm(f){const data=Object.fromEntries(new FormData(f)),id=f.dataset.id;await conferirOperacao(f.dataset.form,id,data.request);switch(f.dataset.form){
+ case 'trip-interrupt':await Caronas.viagem(repo,getOffer(),'encerrar',{motivo:data.motivo});document.querySelector('#cc-dialog').close();message('Viagem interrompida.');break;
  case 'live-start':confirmAction('Iniciar acompanhamento?','Registre cada embarque para avançar. O acesso ficará concentrado nesta viagem.',
-   ()=>repo.beginTrip(who(),id,data));break;
+   ()=>getOffer()?.servidor?Caronas.viagem(repo,getOffer(),'iniciar'):repo.beginTrip(who(),id,data));break;
  case 'live-finish':confirmAction('Finalizar viagem?','O pagamento será aberto para todos os passageiros que embarcaram.',
-   ()=>encerrarUso(id,()=>repo.finishTrip(who(),id,data.actualKm)));break;
+   ()=>getOffer()?.servidor?Caronas.viagem(repo,getOffer(),'encerrar',{distancia:data.actualKm}):encerrarUso(id,()=>repo.finishTrip(who(),id,data.actualKm)));break;
  case 'search':await Caronas.carregar(repo);search={...search,...data,submitted:true,point:point(data,'boarding')};render();break;
  case 'request':assert(profileData.name&&profileData.phone,'Complete nome e telefone no perfil antes de solicitar.');if(getOffer()?.servidor){await Caronas.solicitar(id,data.boarding,point(data,'boarding'),f.dataset.operacao??=crypto.randomUUID());}else{repo.request(who(),id,data.boarding,point(data,'boarding'),profileData.name,profileData.phone);invalidateRoute(id);}location.hash='minhas-caronas';break;
  case 'vehicle':await Garagem.salvarVeiculo(repo,data,id,f.dataset.operacao??=crypto.randomUUID());document.querySelector('#cc-dialog').close();if(location.hash.includes('return=criar'))location.hash='criar';else message('Veículo salvo.');break;
@@ -869,7 +875,7 @@ const CC=(()=>{
  document.addEventListener('submit',async e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;try{await submitForm(f);}catch(error){f.querySelector('.cc-form-error').textContent=error.name==='QuotaExceededError'?'Não foi possível salvar. Libere espaço no navegador e tente novamente.':error.message;}finally{b.disabled=false;}});
  let atualizando=false;
  setInterval(async()=>{
-   if(atualizando||document.hidden||!['gerenciar','minhas-caronas','mensagens','notificacoes'].includes(view)
+   if(atualizando||document.hidden||!['gerenciar','minhas-caronas','mensagens','notificacoes','viagem'].includes(view)
      ||document.querySelector('#workspace-page')?.hidden||document.querySelector('#cc-dialog[open], [data-cc]:disabled')||document.activeElement?.matches('textarea'))return;
    const destino=location.hash;
    atualizando=true;
@@ -878,8 +884,8 @@ const CC=(()=>{
        await Caronas.comunicacao(repo);
        if(view==='mensagens'&&selected)await Caronas.lerConversa(repo,selected);
      }
-     if((await Caronas.carregar(repo,true)||['mensagens','notificacoes'].includes(view))&&destino===location.hash&&!document.querySelector('#cc-dialog[open]')){
-       render();await ordenarAoAbrir();
+     if((await Caronas.carregar(repo,true)||['mensagens','notificacoes','viagem'].includes(view))&&destino===location.hash&&!document.querySelector('#cc-dialog[open]')){
+       const obrigatoria=activeTripPath();if(obrigatoria&&location.hash!=='#'+obrigatoria){location.hash=obrigatoria;}else render();await ordenarAoAbrir();
      }
    }catch{
      // Manter o painel durante falhas de conexão e tentar na próxima consulta.

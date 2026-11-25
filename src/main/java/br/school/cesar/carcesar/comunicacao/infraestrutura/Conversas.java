@@ -17,6 +17,8 @@ public class Conversas {
         var pedido=pedidos.findById(id).orElseThrow();
         var r=pedido.resumo();
         var oferta=ofertas.travar(r.offer()).orElseThrow();
+        var restrita=banco.queryForList("select oferta from ocupacao_viagem where estudante=? and restrito=true",UUID.class,aluno);
+        if(!restrita.isEmpty()&&!restrita.getFirst().equals(r.offer()))throw new Oferta.Conflito("Use a conversa da viagem atual.");
         if(!aluno.equals(r.user())&&!aluno.equals(oferta.dono()))throw new NoSuchElementException();
         var repetidos=banco.queryForList("select remetente,pedido from mensagem where id=?",chave);
         if(!repetidos.isEmpty()){

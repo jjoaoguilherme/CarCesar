@@ -16,3 +16,8 @@ Funcionalidade: Oferecer e pedir carona em contas independentes
     Dado que um motorista publicou uma ida e uma volta com uma vaga cada
     Quando dois passageiros pedem a mesma vaga de ida
     Então somente uma seleção vence a disputa pela última vaga e a desistência prevalece
+
+  Cenário: Embarque sequencial e interrupção liberam as contas
+    Dado que um motorista publicou uma ida e uma volta com uma vaga cada
+    Quando dois passageiros pedem a mesma vaga de ida
+    Então a viagem exige horário, registra correções e permite interrupção

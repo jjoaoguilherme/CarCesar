@@ -106,3 +106,7 @@ As referências visuais registram o [planejamento com percurso](referencias/tela
 As conversas pertencem ao pedido de vaga, com remetente e destinatário definidos pelo servidor. Cada envio usa uma chave de repetição. A leitura registra a data apenas para o destinatário. O histórico continua acessível aos envolvidos depois do encerramento da participação. Texto é escapado pela interface.
 
 O padrão Observer usa eventos da aplicação e um observador síncrono para persistir avisos na mesma transação da operação. Um rollback do aceite em grupo também desfaz seus avisos. A central conserva avisos lidos, filtros por oferta e situação e links para o detalhe do destinatário.
+
+### Etapa 8 · Percurso
+
+Viagem mantém estado operacional separado da oferta. Embarque registra cada presença e correção com autor e instante. A ocupação de viagem impede iniciar percursos concorrentes com os mesmos participantes. A restrição de navegação começa na partida para o motorista e no embarque para o passageiro. O encerramento excepcional exige motivo, preserva o histórico e libera os participantes.

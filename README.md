@@ -111,3 +111,9 @@ O [plano acadêmico](docs/plano-academico.md) relaciona linguagem, jornadas, eta
 Após o aceite, abra **Enviar mensagem** no pedido ou **Mensagens** no menu. A conversa fica disponível nas duas contas e conserva seu histórico depois da desistência ou do cancelamento. Cada mensagem tem até 600 caracteres. O destinatário marca a leitura ao abrir a conversa.
 
 A central **Notificações** abre em Não lidas e reúne pedidos, confirmações, revisões de preço e cancelamentos. Abra o aviso para acessar a carona e marcá-lo como lido. Os filtros por carona e situação também se aplicam à ação de marcar avisos como lidos.
+
+## Viagem
+
+Feche as solicitações e, no horário anunciado, abra **Preparar partida**. O motorista confirma cada embarque na ordem da rota e pode corrigir uma presença durante o percurso. Passageiros ausentes ficam liberados. Ao entrar novamente, o sistema recupera a participação ativa.
+
+Ao chegar, informe a distância realizada. Se precisar interromper, use **Interromper viagem** e registre o motivo. A interrupção libera as contas e conserva o histórico.

@@ -12,10 +12,26 @@ import org.springframework.http.HttpStatus;
 class CaronasController {
     private final br.school.cesar.carcesar.comunicacao.infraestrutura.Central central;
     private final br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas;
+    private final br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens;
     private final Caronas caronas;
     CaronasController(Caronas caronas,br.school.cesar.carcesar.comunicacao.infraestrutura.Central central,
-            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas){
+            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens){
+        this.viagens=viagens;
         this.caronas=caronas;this.central=central;this.conversas=conversas;
+    }
+    @GetMapping("/viagens") Map<String,Object> viagens(@RequestAttribute Estudante estudante){return viagens.painel(estudante.id());}
+    @PostMapping("/{id}/viagem/iniciar") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void iniciar(@RequestAttribute Estudante estudante,@PathVariable UUID id){viagens.iniciar(estudante.id(),id);}
+    record Presenca(String estado){}
+    @PutMapping("/{id}/viagem/embarques/{pedido}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void embarcar(@RequestAttribute Estudante estudante,@PathVariable UUID id,@PathVariable UUID pedido,
+            @RequestHeader("Idempotency-Key") UUID chave,@RequestBody Presenca presenca){
+        viagens.embarcar(estudante.id(),id,pedido,presenca.estado(),chave);
+    }
+    record Encerramento(java.math.BigDecimal distancia,String motivo){}
+    @PostMapping("/{id}/viagem/encerrar") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void encerrar(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestBody Encerramento e){
+        viagens.encerrar(estudante.id(),id,e.distancia(),e.motivo());
     }
     record Comunicacao(List<Map<String,Object>> avisos,List<Map<String,Object>> mensagens) {}
     @GetMapping("/comunicacao")

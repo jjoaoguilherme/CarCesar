@@ -8,7 +8,8 @@
     if(!offer||!driver&&!own)return '<p>Viagem indisponível.</p>';
     const phase=offer.liveTrip&&offer.status==='Concluída'&&passengers.some(r=>repo.unsettledTripPassenger(r))?
       'Encerramento e pagamentos':offer.status;
-    const heading=`<div class="cc-live-banner"><span>${esc(phase)}</span>
+    const estado=offer.tripStatus||phase;
+    const heading=`<div class="cc-live-banner"><span>${esc(estado)}</span>
       <h2>${esc(offer.origin)} → ${esc(offer.destination||offer.campus)}</h2>
       <p>${date(offer.date)} · ${esc(offer.time)} · ${esc(offer.driverName||'Motorista')}</p></div>`;
     if(!offer.liveTrip&&!(restrito&&offer.status==='Concluída')){
@@ -19,13 +20,13 @@
     if(offer.status==='Em andamento'){
       const next=passengers.find(r=>r.boardingState==='Aguardando');
       const list=`<ol class="cc-live-passengers">${passengers.map(r=>`<li>
-        <strong>${esc(r.name||'Passageiro')}</strong><span>${esc(r.stopKind==='dropoff'?r.dropoff:r.boarding)}</span>
-        <small>${esc(r.boardingState||'Aguardando')}</small></li>`).join('')}</ol>`;
+        <strong>${esc(r.name||'Passageiro')}</strong><span>${esc(offer.direction==='from-campus'?offer.origin:r.boarding)}</span>
+        <small>${esc(r.boardingState||'Aguardando')}</small>${driver&&offer.servidor&&r.boardingState!=='Aguardando'?button(r.boardingState==='Embarcou'?'live-board-no':'live-board-yes','Corrigir presença',r.id):''}</li>`).join('')}</ol>`;
       if(!driver)return heading+`<p class="cc-callout">${own.boardingState==='Embarcou'?
         'Você embarcou. Acompanhe a viagem e aguarde a chegada para pagar.':own.boardingState==='Não embarcou'?
           'O motorista registrou que você não embarcou.':'Aguarde o motorista confirmar seu embarque.'}</p>`+
         (own.boardingState==='Embarcou'?'':link('minhas-caronas','Voltar às minhas caronas'));
-      return heading+list+(next?`<section class="cc-panel"><h3>Próximo embarque</h3><h2>${esc(next.name||'Passageiro')}</h2>
+      return heading+list+(offer.servidor?button('trip-interrupt','Interromper viagem',offer.id):'')+(next?`<section class="cc-panel"><h3>Próximo embarque</h3><h2>${esc(next.name||'Passageiro')}</h2>
         <p>${esc(next.boarding)}</p><div class="cc-actions">${button('live-board-yes','Embarcou',next.id,'primary')}
         ${button('live-board-no','Não embarcou',next.id)}</div></section>`:
         form('live-finish',`<p>Todos os embarques foram registrados. Ao chegar, finalize para abrir o pagamento dos passageiros presentes.</p>

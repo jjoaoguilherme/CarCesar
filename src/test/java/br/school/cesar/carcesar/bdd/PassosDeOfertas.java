@@ -88,6 +88,33 @@ public class PassosDeOfertas {
         assertEquals("Encerrada",painel(b).at("/pedidos/0/status").asText());
         assertEquals("Aberta",painel(b).at("/ofertas/1/situacao").asText());
     }
+    @Entao("a viagem exige horário, registra correções e permite interrupção")
+    public void viajar() throws Exception {
+        selecionar(primeiro,0);
+        http(dono,"POST",base()+"confirmacao",grupo(revisao(),primeiro),null,204);
+        situacao(ida,"Fechada",204);
+        http(dono,"POST",base()+"viagem/iniciar",null,null,409);
+        banco.update("update oferta set partida=timestamp '2020-01-01 08:00:00' where id=?",ida);
+        http(dono,"POST",base()+"viagem/iniciar",null,null,204);
+        http(dono,"POST",base()+"viagem/iniciar",null,null,204);
+        http(dono,"POST","caronas",dados(false),UUID.randomUUID(),409);
+        http(a,"POST",base()+"viagem/encerrar",Map.of("motivo","Interrupção"),null,404);
+        http(dono,"POST",base()+"viagem/encerrar",Map.of("distancia",5),null,409);
+        UUID chave=UUID.randomUUID();
+        var presente=Map.of("estado","Embarcou");
+        http(dono,"PUT",base()+"viagem/embarques/"+primeiro,presente,chave,204);
+        http(dono,"PUT",base()+"viagem/embarques/"+primeiro,presente,chave,204);
+        assertEquals(1,banco.queryForObject("select count(*) from registro_embarque where pedido=?",Integer.class,primeiro));
+        assertEquals(ida.toString(),http(a,"GET","caronas/viagens",null,null,200).get("restrita").asText());
+        http(a,"GET","garagem",null,null,409);
+        http(dono,"PUT",base()+"viagem/embarques/"+primeiro,Map.of("estado","Não embarcou"),UUID.randomUUID(),204);
+        assertTrue(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        http(dono,"POST",base()+"viagem/encerrar",Map.of("motivo","Pneu furado"),null,204);
+        http(dono,"POST",base()+"viagem/encerrar",Map.of("motivo","Pneu furado"),null,204);
+        assertTrue(http(dono,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
+        assertEquals("Interrompida",oferta(a).get("situacao").asText());
+        situacao(volta,"Cancelada",204);
+    }
     String base() { return "caronas/"+ida+"/"; }
     JsonNode oferta(AlunoHttp pessoa) throws Exception {
         for (var o : painel(pessoa).get("ofertas")) if(o.get("id").asText().equals(ida.toString()))return o;

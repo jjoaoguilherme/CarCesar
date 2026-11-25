@@ -16,9 +16,11 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
     private static final Set<String> PENDENTES = Set.of("/api/acesso/sessao", "/api/acesso/confirmacao", "/api/acesso/reenvio");
     private final Map<String, Janela> janelas = new HashMap<>();
     private record Janela(long fim, int total) {}
+    private final br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens;
     private final Acesso acesso;
     private final int limite;
-    ProtecaoApi(Acesso acesso,@org.springframework.beans.factory.annotation.Value("${carcesar.acesso.tentativas-por-janela:60}") int limite) {
+    ProtecaoApi(Acesso acesso,@org.springframework.beans.factory.annotation.Value("${carcesar.acesso.tentativas-por-janela:60}") int limite,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens) {
+        this.viagens=viagens;
         this.acesso = acesso;
         this.limite = limite;
     }
@@ -51,6 +53,11 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
             return negar(res, 403, "Acesso exclusivo da administração.");
         if (!estudante.get().confirmado() && !PENDENTES.contains(caminho))
             return negar(res, 403, "Confirme seu e-mail para continuar.");
+        UUID restrita=viagens.restrita(estudante.get().id());
+        if(restrita!=null&&!caminho.equals("/api/acesso/sessao")&&!(req.getMethod().equals("GET")&&caminho.equals("/api/caronas"))
+                &&!caminho.equals("/api/caronas/viagens")&&!caminho.equals("/api/caronas/comunicacao")
+                &&!caminho.startsWith("/api/caronas/conversas/")&&!caminho.startsWith("/api/caronas/"+restrita+"/viagem/"))
+            return negar(res,409,"Conclua a participação na sua viagem atual.");
         req.setAttribute("estudante", estudante.get());
         return true;
     }

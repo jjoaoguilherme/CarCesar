@@ -273,6 +273,7 @@ async function route() {
     }
     if (location.hash !== rota) return;
   }
+  await Caronas.viagens(CC.repo);
   const required=CC.activeTripPath();
   if(required){CC.open(required);if(location.hash!=='#'+required)window.history.replaceState(null,'','#'+required);return;}
   document.body.classList.remove('cc-in-trip');
