@@ -17,7 +17,11 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
     private final Map<String, Janela> janelas = new HashMap<>();
     private record Janela(long fim, int total) {}
     private final Acesso acesso;
-    ProtecaoApi(Acesso acesso) { this.acesso = acesso; }
+    private final int limite;
+    ProtecaoApi(Acesso acesso,@org.springframework.beans.factory.annotation.Value("${carcesar.acesso.tentativas-por-janela:60}") int limite) {
+        this.acesso = acesso;
+        this.limite = limite;
+    }
 
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/api/**");
@@ -55,7 +59,7 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
         long agora = Instant.now().getEpochSecond();
         janelas.values().removeIf(janela -> janela.fim() <= agora);
         var janela = janelas.getOrDefault(ip, new Janela(agora + 300, 0));
-        if (janela.total() >= 60) return false;
+        if (janela.total() >= limite) return false;
         janelas.put(ip, new Janela(janela.fim(), janela.total() + 1));
         return true;
     }

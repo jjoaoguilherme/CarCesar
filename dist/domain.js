@@ -67,7 +67,7 @@ class Repository {
  const terms=old?paymentTerms(old.paymentMode,old.pixRecipient):paymentTerms(values.paymentMode,values.pixRecipient);
  const offer={...old,...values,...terms,approval:'Manual',direction:tripDirection,destination:finalDestination,seats,price,id:id||uid(),owner:user,status:old?.status||'Aberta',vehicleSnapshot:{...v},created:old?.created||new Date().toISOString()};if(old&&this.confirmed(id).length)offer.route=old.route;if(old)Object.assign(old,offer);else this.data.offers.push(offer);return offer;});}
  confirmed(id){return this.data.requests.filter(r=>r.offer===id&&r.status==='Aceita').sort((a,b)=>(a.order??1e9)-(b.order??1e9)||a.created.localeCompare(b.created)||a.id.localeCompare(b.id));}
- free(o){return o.seats-this.confirmed(o.id).length;}
+ free(o){return o.freeSeats??(o.seats-this.confirmed(o.id).length);}
  unsettledTripPassenger(r){
   return r.present&&!r.tripReleased&&this.charge(r)>this.paid(r.id)&&r.payLater!=='Aceito';
  }
@@ -209,7 +209,7 @@ class Repository {
  conversationFor(user,id){
   const request=this.data.requests.find(r=>r.id===id);
   const offer=this.data.offers.find(o=>o.id===request?.offer);
-  if(!offer||![offer.owner,request.user].includes(user))return null;
+  if(!offer||offer.servidor||![offer.owner,request.user].includes(user))return null;
   const messages=(this.data.messages||[]).filter(m=>m.request===id);
   if(request.status!=='Aceita'&&!messages.length)return null;
   const driver=user===offer.owner;
@@ -253,7 +253,7 @@ class Repository {
  reviewTarget(user,id){
   const request=this.data.requests.find(r=>r.id===id&&r.present);
   const offer=this.data.offers.find(o=>o.id===request?.offer&&o.status==='Concluída');
-  if(!offer||![offer.owner,request.user].includes(user))return null;
+  if(!offer||offer.servidor||![offer.owner,request.user].includes(user))return null;
   return {offer,request,name:user===offer.owner?request.name||'Passageiro':offer.driverName||'Motorista'};
  }
  rideReview(user,id){
@@ -414,5 +414,22 @@ class Repository {
  }
  cost(o){const distance=o.actualKm||o.plannedKm;return distance>0&&o.consumption>0&&o.fuelPrice>0?Math.round(distance/o.consumption*o.fuelPrice*100):null;}
 }
-root.CarCesarDomain={Repository,empty,uid,money,assert,direction,destination,stopAddress,paymentTerms,pixPayload};
+// Os dois critérios usam a mesma ordenação estável, inclusive para pedidos sem coordenadas.
+const criteriosDePlanejamento={
+ proximidade:(pedido,contexto)=>pedido.point&&contexto.referencia?contexto.distancia(pedido.point,contexto.referencia):Infinity,
+ desvio:pedido=>pedido.detour??Infinity
+};
+function ordenarPedidos(pedidos,criterio,contexto){
+ return pedidos.sort((a,b)=>criterio(a,contexto)-criterio(b,contexto)||a.created.localeCompare(b.created)||a.id.localeCompare(b.id));
+}
+async function melhorInsercao(pontos,parada,kmBase,calcular){
+ let melhor=null;
+ for(let i=1;i<pontos.length;i++){
+  const rota=await calcular([...pontos.slice(0,i),parada,...pontos.slice(i)]);
+  const adicional=rota.km-kmBase;
+  if(!melhor||adicional<melhor.adicional)melhor={adicional,posicao:i-1};
+ }
+ return melhor;
+}
+root.CarCesarDomain={criteriosDePlanejamento,ordenarPedidos,melhorInsercao,Repository,empty,uid,money,assert,direction,destination,stopAddress,paymentTerms,pixPayload};
 })(typeof module==='object'?module.exports:globalThis);

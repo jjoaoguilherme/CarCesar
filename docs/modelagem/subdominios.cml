@@ -22,12 +22,24 @@ BoundedContext Caronas implements GestaoDeCaronas {
             int vagas
             long precoEmCentavos
             String situacao
+            long revisaoDoPlanejamento
+            BigDecimal referenciaPorLitro
             - List<PedidoDeVaga> pedidos
+        }
+        ValueObject RevisaoDePreco {
+            long versao
+            long centavosAnteriores
+            long centavosRevisados
+            Date instante
         }
         Entity PedidoDeVaga {
             String identificador
             String passageiro
             String parada
+            Integer ordemDaParada
+            long versaoDoPreco
+            boolean concordouComPreco
+            - List<RevisaoDePreco> revisoes
             long precoSolicitadoEmCentavos
             String situacao
         }

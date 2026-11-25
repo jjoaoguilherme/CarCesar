@@ -29,9 +29,35 @@ class CaronasController {
     void solicitar(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestHeader("Idempotency-Key") UUID chave,@RequestBody Solicitacao dados){
         caronas.solicitar(estudante.id(),id,chave,dados.parada(),dados.ponto());
     }
-    @PutMapping("/{oferta}/pedidos/{id}/{acao:desistir|recusar}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping("/{oferta}/pedidos/{id}/{acao:desistir|recusar|cancelar}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void finalizar(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@PathVariable UUID id,@PathVariable String acao){
-        caronas.finalizar(estudante.id(),oferta,id,acao.equals("desistir"));
+        caronas.finalizar(estudante.id(),oferta,id,acao);
+    }
+    record Selecao(Long revisao,Integer posicao) {}
+    record Grupo(Long revisao,List<UUID> pedidos) {}
+    record Preco(Long versao,Long centavos) {}
+    record Percurso(Long revisao,Oferta.Rota rota) {}
+    record Litro(Long revisao,java.math.BigDecimal valor) {}
+
+    @PutMapping("/{oferta}/selecao/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void selecionar(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@PathVariable UUID id,@RequestBody Selecao s) {
+        caronas.selecionar(estudante.id(),oferta,id,s.revisao(),s.posicao());
+    }
+    @PostMapping("/{oferta}/confirmacao") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void confirmar(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@RequestBody Grupo g) {
+        caronas.confirmar(estudante.id(),oferta,g.revisao(),g.pedidos());
+    }
+    @PutMapping("/{oferta}/pedidos/{id}/{acao:preco|concordancia}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void preco(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@PathVariable UUID id,@PathVariable String acao,@RequestBody Preco p) {
+        caronas.preco(estudante.id(),oferta,id,p.versao(),p.centavos(),acao.equals("concordancia"));
+    }
+    @PutMapping("/{oferta}/percurso")
+    long percurso(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@RequestBody Percurso p) {
+        return caronas.percurso(estudante.id(),oferta,p.revisao(),p.rota());
+    }
+    @PutMapping("/{oferta}/combustivel") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void combustivel(@RequestAttribute Estudante estudante,@PathVariable UUID oferta,@RequestBody Litro l) {
+        caronas.combustivel(estudante.id(),oferta,l.revisao(),l.valor());
     }
     @ExceptionHandler(NoSuchElementException.class) @ResponseStatus(HttpStatus.NOT_FOUND)
     Map<String,String> ausente(){return Map.of("message","Registro indisponível.");}

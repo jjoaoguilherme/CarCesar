@@ -142,3 +142,21 @@ test('alterar a garagem e a última compra preserva os parâmetros de uma viagem
   assert.equal(o.consumption,10);
   assert.equal(o.fuelPrice,6);
 });
+
+test('planejamento troca de critério e mantém candidatos sem localização',async()=>{
+ const {criteriosDePlanejamento,ordenarPedidos,melhorInsercao}=require('./dist/domain.js').CarCesarDomain;
+ const pedidos=[{id:'c'},{id:'b',point:10,detour:1},{id:'a',point:2,detour:4}].map(p=>({...p,created:'2026-01-01'}));
+ const ids=()=>pedidos.map(p=>p.id);
+ ordenarPedidos(pedidos,criteriosDePlanejamento.proximidade,{referencia:1,distancia:(a,b)=>Math.abs(a-b)});
+ assert.deepEqual(ids(),['a','b','c']);
+ ordenarPedidos(pedidos,criteriosDePlanejamento.desvio,{});
+ assert.deepEqual(ids(),['b','a','c']);
+ const tentativas=[],pontos=['origem','Ana','Bia','destino'];
+ const melhor=await melhorInsercao(pontos,'Caio',10,async paradas=>{
+   tentativas.push(paradas);
+   return {km:[18,12,15][tentativas.length-1]};
+ });
+ assert.deepEqual(melhor,{adicional:2,posicao:1});
+ assert.ok(tentativas.every(rota=>JSON.stringify(rota.filter(p=>p!=='Caio'))===JSON.stringify(pontos)));
+ await assert.rejects(melhorInsercao(pontos,'Caio',10,async()=>{throw Error('Sem rota');}),/Sem rota/);
+});

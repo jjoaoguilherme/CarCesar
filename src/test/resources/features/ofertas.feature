@@ -6,3 +6,13 @@ Funcionalidade: Oferecer e pedir carona em contas independentes
     Então ambos ficam pendentes e cada passageiro só consulta seu próprio pedido
     E desistir, fechar e reabrir preservam o histórico e a oferta de volta
     E o horário vencido encerra pendências e o cancelamento libera o veículo
+
+  Cenário: Aceitar em grupo depois da revisão de preço
+    Dado que um motorista publicou uma ida e uma volta com uma vaga cada
+    Quando o motorista seleciona dois pedidos e revisa o preço do segundo duas vezes
+    Então a confirmação é atômica e exige concordância com o último valor
+
+  Cenário: Concorrência com uma vaga e dois passageiros
+    Dado que um motorista publicou uma ida e uma volta com uma vaga cada
+    Quando dois passageiros pedem a mesma vaga de ida
+    Então somente uma seleção vence a disputa pela última vaga e a desistência prevalece

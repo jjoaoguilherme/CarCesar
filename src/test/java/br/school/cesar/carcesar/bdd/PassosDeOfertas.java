@@ -28,13 +28,16 @@ public class PassosDeOfertas {
         return aluno;
     }
     JsonNode http(AlunoHttp aluno,String metodo,String url,Object body,UUID chave,int esperado) throws Exception {
+        var resp=resposta(aluno,metodo,url,body,chave);
+        assertEquals(esperado,resp.statusCode(),url+" "+resp.body());
+        return json.readTree(resp.body());
+    }
+    HttpResponse<String> resposta(AlunoHttp aluno,String metodo,String url,Object body,UUID chave) throws Exception {
         var builder=HttpRequest.newBuilder(URI.create(aluno.origem+"/api/"+url)).header("Origin",aluno.origem)
                 .header("Content-Type","application/json");
         if(chave!=null)builder.header("Idempotency-Key",chave.toString());
-        var resp=aluno.cliente.send(builder.method(metodo,body==null?HttpRequest.BodyPublishers.noBody():
+        return aluno.cliente.send(builder.method(metodo,body==null?HttpRequest.BodyPublishers.noBody():
                 HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
-        assertEquals(esperado,resp.statusCode(),url+" "+resp.body());
-        return json.readTree(resp.body());
     }
     Map<String,Object> dados(boolean volta) {
         return Map.of("vehicle",veiculo,"direction",volta?"from-campus":"to-campus","origin",volta?"Portaria":"Rua A",
@@ -57,6 +60,8 @@ public class PassosDeOfertas {
         for(boolean retorno:List.of(false,true))http(dono,"POST","caronas",dados(retorno),retorno?volta:ida,201);
         http(dono,"POST","caronas",dados(false),ida,201);
         var visiveis=painel(a).get("ofertas");
+        visiveis=json.valueToTree(java.util.stream.StreamSupport.stream(visiveis.spliterator(),false)
+                .filter(o -> Set.of(ida.toString(),volta.toString()).contains(o.get("id").asText())).toList());
         assertEquals(2,visiveis.size());
         assertTrue(visiveis.get(0).get("veiculo").isNull());
         assertEquals(550,visiveis.get(0).get("centavos").asInt());
@@ -82,6 +87,88 @@ public class PassosDeOfertas {
         assertEquals("Cancelada",painel(a).at("/pedidos/0/status").asText());
         assertEquals("Encerrada",painel(b).at("/pedidos/0/status").asText());
         assertEquals("Aberta",painel(b).at("/ofertas/1/situacao").asText());
+    }
+    String base() { return "caronas/"+ida+"/"; }
+    JsonNode oferta(AlunoHttp pessoa) throws Exception {
+        for (var o : painel(pessoa).get("ofertas")) if(o.get("id").asText().equals(ida.toString()))return o;
+        throw new AssertionError("Oferta ausente");
+    }
+    long revisao() throws Exception { return oferta(dono).get("revisao").asLong(); }
+    void selecionar(UUID id,int posicao) throws Exception {
+        http(dono,"PUT",base()+"selecao/"+id,Map.of("revisao",revisao(),"posicao",posicao),null,204);
+    }
+    Map<String,Object> grupo(long versao,UUID... ids) { return Map.of("revisao",versao,"pedidos",List.of(ids)); }
+    @Quando("o motorista seleciona dois pedidos e revisa o preço do segundo duas vezes")
+    public void selecionarGrupo() throws Exception {
+        var ampliada=new HashMap<>(dados(false));ampliada.put("seats",2);
+        http(dono,"PUT","caronas/"+ida,ampliada,null,200);
+        solicitar(); selecionar(primeiro,0); selecionar(segundo,1);
+        assertEquals(2,oferta(a).get("livres").asInt());
+        situacao(ida,"Fechada",409);
+        String caminho=base()+"pedidos/"+segundo+"/";
+        http(dono,"PUT",caminho+"preco",Map.of("versao",0,"centavos",875),null,204);
+        http(b,"PUT",caminho+"concordancia",Map.of("versao",1),null,204);
+        http(dono,"PUT",caminho+"preco",Map.of("versao",1,"centavos",900),null,204);
+        http(b,"PUT",caminho+"concordancia",Map.of("versao",1),null,409);
+        http(a,"PUT",caminho+"concordancia",Map.of("versao",2),null,404);
+    }
+    @Entao("a confirmação é atômica e exige concordância com o último valor")
+    public void confirmarGrupo() throws Exception {
+        long antes=revisao();
+        http(dono,"POST",base()+"confirmacao",grupo(antes,primeiro,segundo),null,409);
+        assertEquals("Pendente",painel(a).at("/pedidos/0/status").asText());
+        String caminho=base()+"pedidos/"+segundo+"/";
+        http(b,"PUT",caminho+"concordancia",Map.of("versao",2),null,204);
+        http(dono,"POST",base()+"confirmacao",grupo(antes,primeiro,segundo),null,409);
+        http(dono,"POST",base()+"confirmacao",grupo(revisao(),primeiro,segundo),null,204);
+        assertEquals(0,oferta(a).get("livres").asInt());
+        assertFalse(oferta(a).get("veiculo").isNull());
+        var aceito=painel(b).at("/pedidos/0");
+        assertEquals("Aceita",aceito.get("status").asText());
+        assertEquals(900,aceito.get("quotedPrice").asInt());
+        assertEquals(2,aceito.get("revisions").size());
+        http(dono,"PUT",caminho+"recusar",null,null,409);
+        var mudanca=new HashMap<>(dados(false));mudanca.put("seats",2);mudanca.put("origin","Outra origem");
+        http(dono,"PUT","caronas/"+ida,mudanca,null,409);
+        http(dono,"PUT",caminho+"preco",Map.of("versao",2,"centavos",500),null,409);
+        http(dono,"PUT","caronas/"+ida,dados(false),null,409);
+        situacao(ida,"Fechada",204);situacao(ida,"Aberta",409);
+        http(b,"PUT",caminho+"desistir",null,null,204);situacao(ida,"Aberta",204);
+        assertEquals(1,oferta(a).get("livres").asInt());assertTrue(oferta(b).get("veiculo").isNull());
+        http(dono,"PUT",base()+"pedidos/"+primeiro+"/cancelar",null,null,204);
+        assertEquals("Cancelada",painel(a).at("/pedidos/0/status").asText());
+        situacao(ida,"Cancelada",204);situacao(volta,"Cancelada",204);
+    }
+    @Entao("somente uma seleção vence a disputa pela última vaga e a desistência prevalece")
+    public void disputar() throws Exception {
+        long versao=revisao(); var selecao=Map.of("revisao",versao,"posicao",0);
+        var fila=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var inicio=new java.util.concurrent.CountDownLatch(1);
+            var um=fila.submit(()->{inicio.await();return resposta(dono,"PUT",base()+"selecao/"+primeiro,selecao,null).statusCode();});
+            var dois=fila.submit(()->{inicio.await();return resposta(dono,"PUT",base()+"selecao/"+segundo,selecao,null).statusCode();});
+            inicio.countDown();assertEquals(Set.of(204,409),Set.of(um.get(),dois.get()));
+            UUID escolhido=um.get()==204?primeiro:segundo;var pessoa=escolhido.equals(primeiro)?a:b;
+            assertEquals(1,oferta(pessoa).get("livres").asInt());
+            var previsto=grupo(revisao(),escolhido);
+            var largada=new java.util.concurrent.CountDownLatch(1);
+            var aceite=fila.submit(()->{largada.await();return resposta(dono,"POST",base()+"confirmacao",previsto,null).statusCode();});
+            var saida=fila.submit(()->{largada.await();return resposta(pessoa,"PUT",base()+"pedidos/"+escolhido+"/desistir",null,null).statusCode();});
+            largada.countDown();assertEquals(204,saida.get());assertTrue(Set.of(204,409).contains(aceite.get()));
+            assertEquals("Cancelada",painel(pessoa).at("/pedidos/0/status").asText());assertEquals(1,oferta(pessoa).get("livres").asInt());
+            http(dono,"POST",base()+"confirmacao",previsto,null,409);
+            UUID outro=escolhido.equals(primeiro)?segundo:primeiro;selecionar(outro,0);
+            var ultima=grupo(revisao(),outro);
+            var sinal=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.Callable<Integer> confirmar=()->{
+                sinal.await();return resposta(dono,"POST",base()+"confirmacao",ultima,null).statusCode();
+            };
+            var ac1=fila.submit(confirmar);var ac2=fila.submit(confirmar);sinal.countDown();
+            assertEquals(Set.of(204,409),Set.of(ac1.get(),ac2.get()));
+            assertEquals(0,oferta(pessoa).get("livres").asInt());
+            pedir(pessoa,UUID.randomUUID(),409);
+        } finally {fila.shutdownNow();}
+        situacao(ida,"Cancelada",204);situacao(volta,"Cancelada",204);
     }
     @E("o horário vencido encerra pendências e o cancelamento libera o veículo")
     public void vencer() throws Exception {

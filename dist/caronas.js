@@ -14,25 +14,40 @@ const Caronas = (()=>{
     const v=o.veiculo;
     return {...o.detalhes,id:o.id,owner:o.dono,driverName:o.nome,status:o.situacao,price:o.centavos,
       direction:o.sentido,origin:o.origem,campus:o.campus,destination:o.destino,date:o.data,time:o.hora.slice(0,5),
-      seats:o.vagas,originPoint:o.origemPonto,destinationPoint:o.destinoPonto,paymentMode:o.pagamento,approval:'Manual',
+      freeSeats:o.livres,revisao:o.revisao,route:o.percurso,fuelPrice:o.referencia,driverPhone:o.telefone,seats:o.vagas,originPoint:o.origemPonto,destinationPoint:o.destinoPonto,paymentMode:o.pagamento,approval:'Manual',
       vehicleSnapshot:v?{model:v.modelo,color:v.cor,plate:v.placa,consumption:v.consumo}:null,servidor:true};
   }
-  let consulta=0;
-  async function carregar(repo){
+  let consulta=0, ultimoPainel='';
+  async function carregar(repo,apenasMudancas=false){
     const vez=++consulta;
     const painel=await api();
     if(vez!==consulta)return;
+    const assinatura=JSON.stringify(painel);
+    if(apenasMudancas&&assinatura===ultimoPainel)return false;
+    ultimoPainel=assinatura;
     const ofertas=painel.ofertas.map(oferta);
     const porId=new Map(ofertas.map(o=>[o.id,o]));
     const pedidos=painel.pedidos.map(p=>{
       const o=porId.get(p.offer),volta=o.direction==='from-campus';
-      return {...p,boarding:volta?o.origin:p.parada,dropoff:volta?p.parada:null,stopKind:volta?'dropoff':'pickup',servidor:true};
+      return {...p,phone:painel.contatos[p.id],boarding:volta?o.origin:p.parada,dropoff:volta?p.parada:null,stopKind:volta?'dropoff':'pickup',servidor:true};
     });
+    for(const o of ofertas){
+      const membros=pedidos.filter(p=>p.offer===o.id&&p.order!=null).sort((a,b)=>a.order-b.order);
+      o.selectionOrder=membros.map(p=>p.id);
+      if(membros.some(p=>p.status==='Pendente')){
+        o.selectionRoute={key:JSON.stringify([o.originPoint,o.destinationPoint,membros.map(p=>[p.id,p.point])]),route:o.route};
+        o.route=null;
+      }
+    }
     repo.data.offers=[...repo.data.offers.filter(o=>!o.servidor),...ofertas];
     repo.data.requests=[...repo.data.requests.filter(r=>!r.servidor),...pedidos];
+    return true;
   }
   async function publicar(dados,id,chave){
-    const entrada={...dados,fuelPrice:dados.fuelPrice||null};
+    const pontos=[dados.originPoint,dados.destinationPoint];
+    const rota=dados.route;
+    const mesmaRota=rota?.points?.length===2&&pontos.every((p,i)=>p&&p.lat===rota.points[i]?.lat&&p.lon===rota.points[i]?.lon);
+    const entrada={...dados,route:mesmaRota?rota:null,fuelPrice:dados.fuelPrice||null};
     return api(id?'/'+id:'',id?'PUT':'POST',entrada,chave);
   }
   async function situacao(repo,id,estado){
@@ -44,5 +59,10 @@ const Caronas = (()=>{
     await carregar(repo);
   }
   const solicitar=(id,parada,ponto,chave)=>api('/'+id+'/pedidos','POST',{parada,ponto},chave);
-  return {carregar,publicar,situacao,solicitar,finalizar};
+  async function planejar(repo,o,caminho,dados,metodo='PUT'){
+    try {await api('/'+o.id+'/'+caminho,metodo,dados);}
+    finally {await carregar(repo);}
+  }
+  const percurso=(o,rota)=>api('/'+o.id+'/percurso','PUT',{revisao:o.revisao,rota});
+  return {planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
 })();

@@ -1,6 +1,6 @@
 # CarCesar
 
-Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. O servidor gerencia cadastro, confirmação de e-mail, sessão, recuperação de senha, edição de perfil, progresso dos guias e administração de contas. A interface HTML/CSS/JS usa a mesma origem da API.
+Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. O servidor gerencia cadastro, confirmação de e-mail, sessão, recuperação de senha, edição de perfil, progresso dos guias administração de contas, garagem, ofertas, pedidos e planejamento de caronas. A interface HTML/CSS/JS usa a mesma origem da API.
 
 ## Iniciar e verificar
 
@@ -58,7 +58,14 @@ A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada cont
 3. Desista na janela do passageiro e confira o estado **Cancelada** nas duas sessões. Para uma volta, publique outra oferta com encontro no campus e destino final. O passageiro informa onde quer descer.
 4. Fechar solicitações encerra os pedidos pendentes. Reabrir antes do horário permite novos pedidos. Cancelar encerra a oferta e libera o veículo quando ele já não tem outras ofertas ativas. Após o horário de partida, o servidor encerra os pedidos pendentes ao consultar as caronas.
 
-A busca exibe trajeto, horário, motorista, vagas e preço. O painel de cada estudante inclui somente os pedidos feitos por ele e os recebidos nas próprias ofertas. As ofertas novas recebem pedidos pendentes. A seleção e o aceite definitivo do grupo pertencem à etapa 6.
+A busca exibe trajeto, horário, motorista, vagas e preço. O painel de cada estudante inclui somente os pedidos feitos por ele e os recebidos nas próprias ofertas. As ofertas novas recebem pedidos pendentes. Em **Gerenciar**, selecione os pedidos para compor o trajeto. A vaga continua livre até **Aceitar definitivamente**. O grupo, as paradas e os preços ficam gravados no H2.
+
+### Verificar o planejamento com duas contas
+
+1. Abra o motorista e o passageiro em perfis de navegador diferentes. Publique uma oferta futura e envie um pedido na outra conta.
+2. Na gestão da oferta, selecione o passageiro e altere o preço. Em **Minhas caronas**, o passageiro vê o valor anterior e o novo e pode concordar ou desistir. As telas de gestão e participação consultam as mudanças enquanto estão abertas. Recarregar também atualiza os dados.
+3. Depois da concordância, clique em **Aceitar definitivamente**. Confira o preço, a ordem e as vagas nas duas contas. A desistência libera a vaga.
+4. Para comparar percursos, marque origem, destino e paradas no mapa ou informe as coordenadas. A primeira ordenação usa proximidade em linha reta. Com paradas na seleção, o navegador consulta o OSRM e compara as posições possíveis da nova parada. Informe o preço por litro e o consumo do veículo para conferir a previsão de combustível. Com o serviço indisponível ou sem pontos suficientes, use os endereços e confirme manualmente.
 
 ### Envio por e-mail
 
