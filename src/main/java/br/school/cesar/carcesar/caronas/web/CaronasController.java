@@ -14,13 +14,22 @@ class CaronasController {
     private final br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas;
     private final br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens;
     private final br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos pagamentos;
+    private final br.school.cesar.carcesar.caronas.aplicacao.Avaliacoes avaliacoes;
     private final Caronas caronas;
     CaronasController(Caronas caronas,br.school.cesar.carcesar.comunicacao.infraestrutura.Central central,
-            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens,br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos pagamentos){
+            br.school.cesar.carcesar.comunicacao.infraestrutura.Conversas conversas,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens,br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos pagamentos,br.school.cesar.carcesar.caronas.aplicacao.Avaliacoes avaliacoes){
+        this.avaliacoes=avaliacoes;
         this.pagamentos=pagamentos;
         this.viagens=viagens;
         this.caronas=caronas;this.central=central;this.conversas=conversas;
     }
+    @GetMapping("/avaliacoes") List<Map<String,Object>> avaliacoes(@RequestAttribute Estudante estudante){return avaliacoes.listar(estudante.id());}
+    @PutMapping("/avaliacoes/{pedido}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void avaliar(@RequestAttribute Estudante estudante,@PathVariable UUID pedido,@RequestBody br.school.cesar.carcesar.caronas.aplicacao.Avaliacoes.Nota nota){
+        avaliacoes.salvar(estudante.id(),pedido,nota);
+    }
+    @DeleteMapping("/avaliacoes/{pedido}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void excluir(@RequestAttribute Estudante estudante,@PathVariable UUID pedido){avaliacoes.excluir(estudante.id(),pedido);}
     record Condicoes(String paymentMode,Oferta.Pix pixRecipient) {}
     @PutMapping("/{id}/pagamento") @ResponseStatus(HttpStatus.NO_CONTENT)
     void condicoes(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestBody Condicoes c){

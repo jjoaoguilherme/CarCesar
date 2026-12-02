@@ -260,6 +260,7 @@ async function route() {
     const caminho='viagem/'+CC.repo.restrita;
     CC.open(caminho);window.history.replaceState(null,'','#'+caminho);return;
   }
+  await Caronas.avaliacoes(CC.repo);
   const rota = location.hash;
   const telaGaragem = ['veiculos','abastecimentos','criar','editar','ofertas','financeiro','tendencias-financeiras'];
   const destino=rota.slice(1).split(/[/?]/)[0];

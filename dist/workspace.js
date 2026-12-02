@@ -703,7 +703,7 @@ const CC=(()=>{
    break;
  }
  case 'ride-review':rideReviewModal(id);break;
- case 'review-delete':confirmAction('Excluir avaliação?','A sua avaliação será removida.',()=>repo.removeRideReview(who(),id));break;
+ case 'review-delete':confirmAction('Excluir avaliação?','A sua avaliação será removida.',()=>pedidoRemoto(id)?Caronas.avaliar(repo,id):repo.removeRideReview(who(),id));break;
  case 'payment-terms': {
    const offer=getOffer();
    assert(offer?.id===id&&offer.owner===who()&&['Aberta','Fechada'].includes(offer.status),'Oferta indisponível.');
@@ -847,7 +847,7 @@ const CC=(()=>{
  case 'fuel-reference':if(getOffer().servidor){const o=getOffer();await Caronas.planejar(repo,o,'combustivel',{revisao:o.revisao,valor:data.fuelPrice});}else repo.setFuelReference(who(),id,data.fuelPrice);document.querySelector('#cc-dialog').close();message('Estimativa de combustível atualizada.');break;
  case 'chat-message':
    if(pedidoRemoto(id)){await Caronas.mensagem(repo,id,data.body,f.dataset.operacao??=crypto.randomUUID());}else repo.sendMessage(who(),id,data.body);render();document.querySelector('#cc-message-body')?.focus();break;
- case 'ride-review':repo.saveRideReview(who(),id,data.score,data.comment);document.querySelector('#cc-dialog').close();message('Avaliação salva.');break;
+ case 'ride-review':if(pedidoRemoto(id))await Caronas.avaliar(repo,id,{score:Number(data.score),comment:data.comment});else repo.saveRideReview(who(),id,data.score,data.comment);document.querySelector('#cc-dialog').close();message('Avaliação salva.');break;
  case 'payment-terms': {
    const terms=readPaymentTerms(data);
    if(getOffer()?.servidor)await Caronas.planejar(repo,getOffer(),"pagamento",terms);else repo.setPaymentTerms(who(),id,terms.paymentMode,terms.pixRecipient);

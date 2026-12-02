@@ -16,6 +16,13 @@ function openProfile() {
   document.title = 'Meu perfil — CarCesar';
 
   fillProfile();
+  document.querySelector('#avaliacoes-recebidas')?.remove();
+  const secao=document.createElement('section');secao.id='avaliacoes-recebidas';
+  const titulo=document.createElement('h2');titulo.textContent='Avaliações recebidas';secao.append(titulo);
+  const recebidas=(CC.repo.data.rideReviews||[]).filter(r=>r.target===window.carcesarConta.id);
+  if(!recebidas.length)secao.append('Nenhuma avaliação recebida.');
+  for(const r of recebidas){const linha=document.createElement('p');linha.textContent=r.name+' · '+r.score+'/5 '+r.comment;secao.append(linha);}
+  document.querySelector('#profile-page').append(secao);
   document.querySelector('#profile-feedback').textContent = '';
   document.querySelector('#profile-title').focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -23,6 +30,13 @@ function openProfile() {
 document.querySelector('#profile-email').readOnly = true;
 document.querySelector('#profile-cancel').onclick = () => {
   fillProfile();
+  document.querySelector('#avaliacoes-recebidas')?.remove();
+  const secao=document.createElement('section');secao.id='avaliacoes-recebidas';
+  const titulo=document.createElement('h2');titulo.textContent='Avaliações recebidas';secao.append(titulo);
+  const recebidas=(CC.repo.data.rideReviews||[]).filter(r=>r.target===window.carcesarConta.id);
+  if(!recebidas.length)secao.append('Nenhuma avaliação recebida.');
+  for(const r of recebidas){const linha=document.createElement('p');linha.textContent=r.name+' · '+r.score+'/5 '+r.comment;secao.append(linha);}
+  document.querySelector('#profile-page').append(secao);
   document.querySelector('#profile-feedback').textContent = 'Alterações descartadas.';
 };
 profileForm.addEventListener('submit',async event=>{

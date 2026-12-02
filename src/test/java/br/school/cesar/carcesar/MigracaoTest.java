@@ -35,7 +35,7 @@ class MigracaoTest {
                 values(random_uuid(),1,@oferta,@passageiro,'Passageiro','Portaria',575,current_timestamp,'Pendente')
                 """);
         }
-        assertEquals(4,Flyway.configure().dataSource(url,"sa","").load().migrate().migrationsExecuted);
+        assertEquals(5,Flyway.configure().dataSource(url,"sa","").load().migrate().migrationsExecuted);
         try (var conexao=DriverManager.getConnection(url,"sa","");var stmt=conexao.createStatement();
              var pedido=stmt.executeQuery("select preco,concordou,versao_preco,ordem,historico from pedido")) {
             assertTrue(pedido.next());
@@ -55,7 +55,7 @@ class MigracaoTest {
              var stmt = conexao.createStatement()) {
             stmt.executeUpdate("insert into finance_snapshots(saved_at, report) values (current_timestamp, '{}')");
         }
-        assertEquals(8, flyway.migrate().migrationsExecuted);
+        assertEquals(9, flyway.migrate().migrationsExecuted);
         assertEquals(0, flyway.migrate().migrationsExecuted);
         try (var conexao = DriverManager.getConnection(url, "sa", "");
              var stmt = conexao.createStatement();

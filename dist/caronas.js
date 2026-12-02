@@ -103,5 +103,11 @@ const Caronas = (()=>{
   async function lerAvisos(repo,ids){await api('/avisos/lidos','PUT',ids);await comunicacao(repo);}
   async function lerConversa(repo,id){await api('/conversas/'+id+'/leitura','PUT');await comunicacao(repo);}
   async function mensagem(repo,id,texto,chave){await api('/conversas/'+id,'POST',{texto},chave);await comunicacao(repo);}
-  return {pagar,pagamentos,viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
+  async function avaliacoes(repo){
+    repo.data.rideReviews=(await api('/avaliacoes')).map(r=>({...r,servidor:true}));
+  }
+  async function avaliar(repo,id,dados){
+    await api('/avaliacoes/'+id,dados?'PUT':'DELETE',dados);await avaliacoes(repo);
+  }
+  return {avaliar,avaliacoes,pagar,pagamentos,viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
 })();

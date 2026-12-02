@@ -158,6 +158,15 @@ public class PassosDeOfertas {
         var cobrancas=http(a,"GET","caronas/pagamentos",null,null,200).get("cobrancas");
         assertEquals(1,cobrancas.size());
         assertEquals(100,cobrancas.get(0).get("SALDO").asInt());
+        String avaliar="caronas/avaliacoes/"+primeiro;
+        http(a,"PUT",avaliar,Map.of("score",6),null,400);
+        http(b,"PUT",avaliar,Map.of("score",4),null,404);
+        http(a,"PUT",avaliar,Map.of("score",5,"comment","Pontual"),null,204);
+        http(a,"PUT",avaliar,Map.of("score",4,"comment","Boa carona"),null,204);
+        assertEquals(4,http(dono,"GET","caronas/avaliacoes",null,null,200).at("/0/score").asInt());
+        assertEquals(0,http(b,"GET","caronas/avaliacoes",null,null,200).size());
+        http(a,"DELETE",avaliar,null,null,204);
+        assertEquals(0,http(dono,"GET","caronas/avaliacoes",null,null,200).size());
         assertEquals(350,cobrancas.get(0).get("DISPENSADO").asInt());
         assertTrue(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
         http(dono,"POST",caminho+"receber",Map.of("valor",1,"data","2020-01-01"),UUID.randomUUID(),204);
