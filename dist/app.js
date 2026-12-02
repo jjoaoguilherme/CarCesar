@@ -265,7 +265,7 @@ async function route() {
   const telaGaragem = ['veiculos','abastecimentos','criar','editar','ofertas','financeiro','tendencias-financeiras'];
   const destino=rota.slice(1).split(/[/?]/)[0];
   const usaGaragem=telaGaragem.includes(destino);
-  const usaCaronas=['criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes','pagamentos','recebimentos'].includes(destino);
+  const usaCaronas=['financeiro','tendencias-financeiras','criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes','pagamentos','recebimentos'].includes(destino);
   if (usaGaragem||usaCaronas) {
     try {
       if(usaGaragem)await Garagem.carregar(CC.repo);

@@ -35,6 +35,11 @@ class CaronasController {
     void condicoes(@RequestAttribute Estudante estudante,@PathVariable UUID id,@RequestBody Condicoes c){
         caronas.pagamento(estudante.id(),id,c.paymentMode(),c.pixRecipient());
     }
+    @PostMapping("/importacao") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void importar(@RequestAttribute Estudante estudante,@RequestHeader("Idempotency-Key") UUID lote,
+            @RequestBody List<br.school.cesar.carcesar.financeiro.aplicacao.Pagamentos.Linha> linhas){
+        pagamentos.importar(estudante.id(),lote,linhas);
+    }
     @GetMapping("/pagamentos")
     Map<String,Object> pagamentos(@RequestAttribute Estudante estudante){return pagamentos.painel(estudante.id());}
     @PostMapping("/pagamentos/{pedido}/{acao}") @ResponseStatus(HttpStatus.NO_CONTENT)

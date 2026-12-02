@@ -135,6 +135,28 @@ public class Pagamentos {
         };
         eventos.publishEvent(new Acontecimento(propria?motorista:passageiro,oferta,mensagem,"viagem/"+oferta));
     }
+    public record Linha(UUID request,BigDecimal amount,LocalDate date){}
+    public void importar(UUID aluno,UUID lote,List<Linha> linhas){
+        if(linhas==null||linhas.isEmpty()||linhas.size()>1000)throw new IllegalArgumentException("Importe entre 1 e 1000 linhas.");
+        banco.queryForObject("select id from trava_viagens where id=1 for update",Integer.class);
+        var assinatura=UUID.nameUUIDFromBytes(linhas.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var anterior=banco.queryForList("select autor,assinatura from lote_csv where id=?",lote);
+        if(!anterior.isEmpty()){
+            if(anterior.getFirst().get("AUTOR").equals(aluno)&&anterior.getFirst().get("ASSINATURA").equals(assinatura))return;
+            throw new Oferta.Conflito("O lote já foi utilizado.");
+        }
+        banco.update("insert into lote_csv values(?,?,?)",lote,aluno,assinatura);
+        Iterator<Linha> registros=linhas.iterator();
+        int numero=1;
+        while(registros.hasNext()){
+            var linha=registros.next();numero++;
+            if(linha==null||linha.request()==null)throw new IllegalArgumentException("Confira a cobrança na linha "+numero+".");
+            long valor=centavos(linha.amount());
+            if(banco.queryForObject("select count(*) from recebimento where pedido=? and data=? and valor=?",Integer.class,linha.request(),linha.date(),valor)>0)
+                throw new Oferta.Conflito("Recebimento repetido na linha "+numero+".");
+            operar(aluno,linha.request(),"receber",UUID.randomUUID(),new Operacao(linha.amount(),linha.date(),null,null,null));
+        }
+    }
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Map<String,Object> painel(UUID aluno){
         String visivel="select e.pedido from embarque e join viagem v on v.oferta=e.oferta where e.passageiro=? or v.motorista=?";

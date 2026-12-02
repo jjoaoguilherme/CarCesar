@@ -169,7 +169,12 @@ public class PassosDeOfertas {
         assertEquals(0,http(dono,"GET","caronas/avaliacoes",null,null,200).size());
         assertEquals(350,cobrancas.get(0).get("DISPENSADO").asInt());
         assertTrue(http(a,"GET","caronas/viagens",null,null,200).get("restrita").isNull());
-        http(dono,"POST",caminho+"receber",Map.of("valor",1,"data","2020-01-01"),UUID.randomUUID(),204);
+        var linha=Map.of("request",primeiro,"amount",1,"date","2020-02-01");
+        http(dono,"POST","caronas/importacao",List.of(linha,linha),UUID.randomUUID(),409);
+        assertEquals(100,http(a,"GET","caronas/pagamentos",null,null,200).at("/cobrancas/0/SALDO").asInt());
+        UUID lote=UUID.randomUUID();
+        http(dono,"POST","caronas/importacao",List.of(linha),lote,204);
+        http(dono,"POST","caronas/importacao",List.of(linha),lote,204);
         assertEquals(0,http(a,"GET","caronas/pagamentos",null,null,200).at("/cobrancas/0/SALDO").asInt());
         assertEquals(segundo.toString(),http(b,"GET","caronas/pagamentos",null,null,200).at("/cobrancas/0/PEDIDO").asText());
         situacao(volta,"Cancelada",204);

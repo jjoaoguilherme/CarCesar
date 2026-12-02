@@ -109,5 +109,8 @@ const Caronas = (()=>{
   async function avaliar(repo,id,dados){
     await api('/avaliacoes/'+id,dados?'PUT':'DELETE',dados);await avaliacoes(repo);
   }
-  return {avaliar,avaliacoes,pagar,pagamentos,viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
+  async function importar(repo,linhas,lote){
+    await api('/importacao','POST',linhas,lote);await carregar(repo);
+  }
+  return {importar,avaliar,avaliacoes,pagar,pagamentos,viagem,viagens,comunicacao,lerAvisos,lerConversa,mensagem,planejar,percurso,carregar,publicar,situacao,solicitar,finalizar};
 })();

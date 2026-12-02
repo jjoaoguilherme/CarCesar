@@ -53,8 +53,8 @@
       }
       for (const request of requests.get(trip.id) || []) {
         bucket.passengers++;
-        bucket.charged += repo.priceFor(request, trip);
-        bucket.paid += payments.get(request.id) || 0;
+        bucket.charged += request.servidor ? repo.charge(request) : repo.priceFor(request, trip);
+        bucket.paid += request.servidor ? repo.paid(request.id) : payments.get(request.id) || 0;
       }
     }
     return buckets.map(bucket => ({
