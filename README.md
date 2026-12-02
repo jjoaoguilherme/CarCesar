@@ -49,7 +49,7 @@ O bloqueio vale nas sessões abertas e nos novos logins. O servidor permite cons
 3. Na tela existente de criar carona, selecione o veículo. A referência sugerida vem da compra mais recente desse veículo e pode ser alterada. Depois de publicar, tente remover o veículo ou reduzir sua capacidade abaixo das vagas anunciadas em outra sessão. Cancele a oferta na sessão de origem e repita.
 4. Após arquivar o veículo, consulte a compra em **Abastecimentos**. É possível corrigir ou excluir compras antigas. Para lançar uma nova, selecione um veículo ativo.
 
-A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada conta e os dados anteriores do protótipo continuam no navegador de origem. O H2 mantém as novas ofertas e suas vagas. Ofertas locais criadas até a etapa 4 continuam no navegador original com seus vínculos de garagem.
+A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada conta e os dados anteriores do protótipo continuam no navegador de origem. O H2 mantém as novas ofertas e suas vagas. A interface final consulta as ofertas do banco. Os registros legados do protótipo ficam no armazenamento original do navegador.
 
 ### Conferir ofertas e pedidos em duas contas
 
@@ -127,3 +127,11 @@ Após o encerramento normal, o passageiro informa valor, data e referência do p
 Em **Recebimentos**, é possível registrar dinheiro recebido externamente, dispensar o saldo com motivo e registrar ajuste ou devolução de um recebimento. A tela conserva os valores originais, as dispensas e os ajustes. Um ajuste pode reabrir saldo, e a participação já liberada continua livre.
 
 Para verificar, use perfis de navegador separados. Confirme dois passageiros, registre os embarques e encerre o percurso. Informe um pagamento parcial na primeira conta, confira como motorista e autorize pagar o restante depois. Resolva o segundo passageiro e confira a liberação do motorista.
+
+## Avaliações, indicadores e entrega
+
+Em **Viagens**, abra uma viagem concluída normalmente. Após a liberação, escolha **Avaliar** no cartão do participante presente. Salve uma nota entre 1 e 5 e, se quiser, um comentário de até 300 caracteres. Reabra o cartão para editar ou excluir. O destinatário consulta **Avaliações recebidas** em **Meu perfil**.
+
+O motorista encontra os dez indicadores em **Financeiro** e os gráficos por ano ou mês em **Tendências financeiras**. O relatório salvo pertence à conta. A importação aceita arquivos UTF-8 de até 1 MB, com cabeçalho `cobranca;valor;data` e até 1000 linhas. Use o código exibido em Recebimentos. Confira a prévia e confirme o lote. A gravação revalida o proprietário, a data, duplicatas e o saldo acumulado.
+
+O [guia funcional](docs/CarCesar-entrega.pdf) reúne o domínio, os fluxos e a sequência de demonstração. O [plano acadêmico](docs/plano-academico.md) contém o mapa de histórias, a divisão proposta e os quatro níveis de DDD. Os modelos do Context Mapper estão em `docs/modelagem`.

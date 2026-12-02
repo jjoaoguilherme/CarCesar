@@ -120,3 +120,11 @@ Pagamento parcial mantém a restrição até o saldo ficar resolvido. Adiamento 
 O Pix usa a chave aleatória, nome e cidade informados pelo motorista e o saldo vigente. A confirmação continua manual. A forma de pagamento pode ser atualizada antes da partida e avisa os participantes. A importação CSV, os indicadores e a apresentação consolidada dos relatórios pertencem à etapa 11.
 
 A verificação das etapas 7–9 inclui 20 cenários Cucumber, dois testes de migração, 24 testes JavaScript e conferência das telas em sessões independentes do Edge. Foram exercitados os modos de pagamento externo e Pix, incluindo geração do Copia e Cola, sem transferência bancária. As referências visuais da etapa 9 estão em `docs/referencias/telas/etapa-9/`.
+
+## Fechamento das etapas 10 a 12
+
+A avaliação é única por participação e autor. A aplicação deriva o destinatário da viagem encerrada, restringe a consulta aos envolvidos e mostra no perfil as avaliações recebidas. O banco preserva edição e exclusão pelo autor.
+
+O painel usa dados de viagens, cobranças e recebimentos da conta autenticada. As tendências consideram dispensa e ajustes no cálculo de saldo. O importador usa um Iterator para percorrer as linhas, revalida as operações na mesma transação e identifica a repetição do lote. A suíte verifica que um erro após a primeira linha reverte a gravação inteira.
+
+A conferência final percorreu as telas no Edge com sessões independentes. As imagens de avaliações, painel de desktop e tendências em largura de celular estão em `referencias/telas/etapa-12/`. O guia funcional está em `CarCesar-entrega.pdf`. A publicação e a concessão de acesso ao docente dependem do endereço remoto.
