@@ -110,7 +110,7 @@ async function entrarNaArea(conta) {
   if (!conta.confirmado && !conta.bloqueado) {mostrarTela('verify');return;}
   window.carcesarConta = conta;
   await carregarScript('guias');
-  for (const nome of ['onboarding','driver-onboarding','profile','domain','garagem','caronas','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
+  for (const nome of ['onboarding','driver-onboarding','enderecos','profile','domain','garagem','caronas','finance-trends','vendor/qrcode','live-trip','workspace','tour'])
     await carregarScript(nome);
   if (!conta.bloqueado) {
     await Caronas.viagens(CC.repo);
@@ -268,6 +268,7 @@ async function route() {
   const usaCaronas=['financeiro','tendencias-financeiras','criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes','pagamentos','recebimentos'].includes(destino);
   if (usaGaragem||usaCaronas) {
     try {
+      if(["criar","editar"].includes(destino)) await Enderecos.carregar();
       if(usaGaragem)await Garagem.carregar(CC.repo);
       if(usaCaronas){
         await Caronas.carregar(CC.repo);

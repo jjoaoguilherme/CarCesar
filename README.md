@@ -2,6 +2,12 @@
 
 Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. O servidor gerencia cadastro, confirmação de e-mail, sessão, recuperação de senha, edição de perfil, progresso dos guias administração de contas, garagem, ofertas, pedidos e planejamento de caronas. A interface HTML/CSS/JS usa a mesma origem da API.
 
+## Endereços e mapa das caronas
+
+Em **Meu perfil → Meus endereços**, cadastre rua, número, bairro, cidade, UF e CEP. O complemento é opcional e privado. O CarCesar consulta o Photon ao completar os campos e usa os dados do OpenStreetMap. Confira sugestões aproximadas ou clique no mapa para posicionar o marcador. A consulta externa exclui o complemento. A variável opcional `CARCESAR_PHOTON_URL` aceita o endereço do endpoint de pesquisa de uma instalação própria do Photon. A consulta e as imagens do mapa dependem de conexão. Os endereços e pontos já salvos ficam no banco local.
+
+Em **Criar carona**, selecione o endereço do perfil e o campus. Na ida o campus é o destino. Na volta ele é a saída. Para ajustar uma portaria só naquela viagem, escolha saída ou destino e clique no mapa. O ajuste exige novo cálculo do percurso. Uma oferta publicada conserva seu trajeto mesmo se o endereço do perfil for editado ou excluído. Os três pontos do catálogo foram obtidos dos marcadores de cada prédio indicados pela [CESAR School](https://www.cesar.school/infraestrutura-e-localizacao/).
+
 ## Iniciar e verificar
 
 Instale um **JDK 21** e configure `JAVA_HOME` para a pasta do JDK. Inclua a pasta `bin` do JDK no `PATH` do terminal. O projeto inclui o Maven Wrapper. A primeira execução usa a internet para baixar o Maven e as dependências.

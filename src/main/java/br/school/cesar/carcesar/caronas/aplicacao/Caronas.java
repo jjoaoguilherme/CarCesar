@@ -17,12 +17,14 @@ public class Caronas {
         eventos.publishEvent(new br.school.cesar.carcesar.comunicacao.dominio.Acontecimento(
             aluno,oferta.id(),texto,(aluno.equals(oferta.dono())?"gerenciar/":"carona/")+oferta.id()));
     }
+    private final br.school.cesar.carcesar.identidade.aplicacao.Enderecos enderecos;
     private final Contas contas;
     private final Ofertas ofertas;
     private final Pedidos pedidos;
     private final RegistrosDeGaragem garagem;
     private static final List<String> ATIVOS=List.of("Pendente","Aceita");
-    public Caronas(Contas contas,Ofertas ofertas,Pedidos pedidos,RegistrosDeGaragem garagem,org.springframework.context.ApplicationEventPublisher eventos) {
+    public Caronas(Contas contas,Ofertas ofertas,Pedidos pedidos,RegistrosDeGaragem garagem,org.springframework.context.ApplicationEventPublisher eventos, br.school.cesar.carcesar.identidade.aplicacao.Enderecos enderecos) {
+        this.enderecos=enderecos;
         this.eventos=eventos;
         this.contas=contas;this.ofertas=ofertas;this.pedidos=pedidos;this.garagem=garagem;
     }
@@ -81,6 +83,16 @@ public class Caronas {
         var v=garagem.veiculo(aluno,d.vehicle()).orElseThrow();
         if (!criar && grupo(o).size()>d.seats().intValueExact())
             throw new Oferta.Conflito("Remova paradas da seleção antes de reduzir as vagas.");
+        if (!d.mesmoTrajeto(o.dados())) {
+            if(d.enderecoId()==null) throw new IllegalArgumentException("Selecione um endereço cadastrado no perfil.");
+            var endereco=enderecos.obter(aluno,d.enderecoId());
+            String codigo=d.campus();
+            var campus=enderecos.campi().stream().filter(c->c.codigo().equals(codigo)).findFirst().orElseThrow();
+            boolean volta="from-campus".equals(d.direction());
+            var saida=d.originPoint()!=null ? d.originPoint() : volta ? campus.ponto() : endereco.dados().ponto();
+            var chegada=d.destinationPoint()!=null ? d.destinationPoint() : volta ? endereco.dados().ponto() : campus.ponto();
+            d=d.comTrajeto(volta ? campus.endereco() : endereco.rotulo(),volta ? endereco.rotulo() : campus.codigo(),saida,chegada);
+        }
         o.configurar(d,v,agora(),!criar&&pedidos.existsByOfertaAndSituacaoIn(id,ATIVOS),ocupadas(id));
         ofertas.saveAndFlush(o);return id;
     }

@@ -44,6 +44,15 @@ BoundedContext Caronas implements GestaoDeCaronas {
             Date instante
         }
     }
+    Aggregate CatalogoDeCampi {
+        Entity Campus {
+            aggregateRoot
+            String codigo
+            String endereco
+            BigDecimal latitude
+            BigDecimal longitude
+        }
+    }
     Aggregate OfertasDeCarona {
         Entity Oferta {
             aggregateRoot
@@ -82,6 +91,21 @@ BoundedContext Caronas implements GestaoDeCaronas {
 }
 BoundedContext Identidade implements AcessoAcademico {
     domainVisionStatement = "Identificar o estudante e controlar o acesso e o progresso dos guias por conta."
+    Aggregate EnderecosDoMotorista {
+        Entity EnderecoSalvo {
+            aggregateRoot
+            String motorista
+            String rua
+            String numero
+            String bairro
+            String cidade
+            String estado
+            String cep
+            String complemento
+            BigDecimal latitude
+            BigDecimal longitude
+        }
+    }
     Aggregate Contas {
         Entity Estudante {
             aggregateRoot

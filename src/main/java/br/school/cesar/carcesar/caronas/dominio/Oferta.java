@@ -75,12 +75,20 @@ public class Oferta {
     }
     public record Dados(UUID vehicle,String direction,String origin,String campus,String destination,
                         LocalDate date,LocalTime time,BigDecimal seats,BigDecimal price,Ponto originPoint,Ponto destinationPoint,
-                        BigDecimal fuelPrice,String paymentMode,Pix pixRecipient,Rota route) {
+                        BigDecimal fuelPrice,String paymentMode,Pix pixRecipient,Rota route,UUID enderecoId) {
+        public boolean mesmoTrajeto(Dados anterior) {
+            return anterior!=null && Objects.equals(enderecoId,anterior.enderecoId) && direction.equals(anterior.direction)
+                && campus.equals(anterior.campus) && origin.equals(anterior.origin) && destination.equals(anterior.destination)
+                && Objects.equals(originPoint,anterior.originPoint) && Objects.equals(destinationPoint,anterior.destinationPoint);
+        }
+        public Dados comTrajeto(String origem,String destino,Ponto saida,Ponto chegada) {
+            return new Dados(vehicle,direction,origem,campus,destino,date,time,seats,price,saida,chegada,fuelPrice,paymentMode,pixRecipient,route,enderecoId);
+        }
         public Dados {
             if(vehicle==null||date==null||time==null||!("to-campus".equals(direction)||"from-campus".equals(direction))||
                campus==null||!Set.of("TiraDentes","Brum","Apolo").contains(campus))throw new IllegalArgumentException("Confira veículo, sentido, campus e horário.");
-            origin=texto(origin,250);
-            destination="from-campus".equals(direction)?texto(destination,250):campus;
+            origin=texto(origin,280);
+            destination="from-campus".equals(direction)?texto(destination,280):campus;
             Veiculo.vagasInteiras(seats);
             if(price==null||price.signum()<=0||price.compareTo(new BigDecimal("99999999.99"))>0||price.stripTrailingZeros().scale()>2)
                 throw new IllegalArgumentException("Informe um preço positivo em reais com até dois decimais.");
@@ -133,7 +141,7 @@ public class Oferta {
         if(!Set.of("Aberta","Fechada").contains(situacao))throw new Conflito("O pagamento está fixado desde a partida.");
         var d=dados;
         dados=new Dados(d.vehicle(),d.direction(),d.origin(),d.campus(),d.destination(),d.date(),d.time(),
-            d.seats(),d.price(),d.originPoint(),d.destinationPoint(),d.fuelPrice(),modo,recebedor,d.route());
+            d.seats(),d.price(),d.originPoint(),d.destinationPoint(),d.fuelPrice(),modo,recebedor,d.route(),d.enderecoId());
         atualizarPlano(false);
     }
     public void iniciar() { situacao="Em andamento"; }

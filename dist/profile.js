@@ -16,6 +16,7 @@ function openProfile() {
   document.title = 'Meu perfil — CarCesar';
 
   fillProfile();
+  Enderecos.perfil();
   document.querySelector('#avaliacoes-recebidas')?.remove();
   const secao=document.createElement('section');secao.id='avaliacoes-recebidas';
   const titulo=document.createElement('h2');titulo.textContent='Avaliações recebidas';secao.append(titulo);

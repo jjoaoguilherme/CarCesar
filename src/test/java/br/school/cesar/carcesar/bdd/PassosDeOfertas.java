@@ -19,7 +19,7 @@ public class PassosDeOfertas {
     @Autowired JdbcTemplate banco;
     AlunoHttp dono,a,b;
     UUID ida=UUID.randomUUID(), volta=UUID.randomUUID(), primeiro=UUID.randomUUID(), segundo=UUID.randomUUID();
-    String veiculo;
+    String veiculo, enderecoId;
     AlunoHttp entrar() throws Exception {
         var aluno=new AlunoHttp(porta,json,caixa);
         var e=acesso.cadastrar(new Acesso.Cadastro(aluno.email,"Pessoa Teste","M123","81999990000",AlunoHttp.SENHA));
@@ -40,9 +40,11 @@ public class PassosDeOfertas {
                 HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
     }
     Map<String,Object> dados(boolean volta) {
-        return Map.of("vehicle",veiculo,"direction",volta?"from-campus":"to-campus","origin",volta?"Portaria":"Rua A",
+        var entrada=new HashMap<String,Object>(Map.of("vehicle",veiculo,"direction",volta?"from-campus":"to-campus","origin",volta?"Portaria":"Rua A",
                 "campus","Brum","destination",volta?"Rua B":"Brum","date","2099-01-04","time",volta?"18:00":"08:00",
-                "seats",1,"price",volta?7:5.5,"paymentMode","external");
+                "seats",1,"price",volta?7:5.5,"paymentMode","external"));
+        entrada.put("enderecoId",enderecoId);
+        return entrada;
     }
     JsonNode painel(AlunoHttp aluno) throws Exception{return http(aluno,"GET","caronas",null,null,200);}
     void pedir(AlunoHttp aluno,UUID chave,int status) throws Exception {
@@ -56,6 +58,9 @@ public class PassosDeOfertas {
         dono=entrar(); a=entrar(); b=entrar();
         veiculo=http(dono,"POST","garagem/veiculos",Map.of("modelo","Argo","cor","Prata","placa","ABC1234",
                 "capacidade",3,"consumo",10,"combustivel","Flex"),null,201).get("id").asText();
+        var endereco=Map.of("rua","Rua A","numero","77A","bairro","Recife","cidade","Recife","estado","PE",
+            "cep","50030-220","complemento","Sala 5","ponto",Map.of("lat",-8.06,"lon",-34.87));
+        enderecoId=http(dono,"POST","perfil/enderecos",endereco,null,201).get("id").asText();
         http(a,"POST","caronas",dados(false),UUID.randomUUID(),404);
         for(boolean retorno:List.of(false,true))http(dono,"POST","caronas",dados(retorno),retorno?volta:ida,201);
         http(dono,"POST","caronas",dados(false),ida,201);
@@ -66,6 +71,51 @@ public class PassosDeOfertas {
         assertTrue(visiveis.get(0).get("veiculo").isNull());
         assertEquals(550,visiveis.get(0).get("centavos").asInt());
         assertEquals(700,visiveis.get(1).get("centavos").asInt());
+    }
+    @Entao("somente o titular gerencia seus endereços e as ofertas preservam o trajeto publicado")
+    public void conferirEnderecos() throws Exception {
+        var rota="perfil/enderecos";
+        var campi=http(dono,"GET",rota+"/campi",null,null,200);
+        assertEquals(3,campi.size());
+        var antes=painel(dono).get("ofertas");
+        var saida=java.util.stream.StreamSupport.stream(antes.spliterator(),false)
+            .filter(o->o.get("id").asText().equals(ida.toString())).findFirst().orElseThrow();
+        assertFalse(saida.get("origem").asText().contains("Sala 5"));
+        assertEquals(-8.0596986,saida.at("/destinoPonto/lat").asDouble());
+        assertEquals(-8.06,saida.at("/origemPonto/lat").asDouble());
+        var lista=http(dono,"GET",rota,null,null,200);
+        var segundo=json.convertValue(lista.get(0).get("dados"),com.fasterxml.jackson.databind.node.ObjectNode.class);
+        segundo.put("numero","88");
+        var novo=http(dono,"POST",rota,segundo,null,201);
+        assertEquals(2,http(dono,"GET",rota,null,null,200).size());
+        assertEquals(0,http(a,"GET",rota,null,null,200).size());
+        http(a,"PUT",rota+"/"+enderecoId,segundo,null,404);
+        http(a,"DELETE",rota+"/"+enderecoId,null,null,404);
+        segundo.put("cep","123");
+        http(dono,"PUT",rota+"/"+enderecoId,segundo,null,400);
+        segundo.put("cep","50030-220"); segundo.remove("bairro");
+        http(dono,"POST",rota,segundo,null,400);
+        var estrangeiro=http(a,"POST",rota,novo.get("dados"),null,201);
+        var entrada=new HashMap<>(dados(false));
+        entrada.put("enderecoId",estrangeiro.get("id").asText());
+        http(dono,"POST","caronas",entrada,UUID.randomUUID(),404);
+        http(dono,"PUT",rota+"/"+enderecoId,novo.get("dados"),null,200);
+        http(dono,"DELETE",rota+"/"+enderecoId,null,null,204);
+        http(dono,"DELETE",rota+"/"+novo.get("id").asText(),null,null,204);
+        entrada.remove("enderecoId");
+        http(dono,"POST","caronas",entrada,UUID.randomUUID(),400);
+        var depois=painel(dono).get("ofertas");
+        assertEquals(antes,depois);
+        var edicao=json.convertValue(saida.get("detalhes"),com.fasterxml.jackson.databind.node.ObjectNode.class);
+        edicao.put("seats",2);
+        http(dono,"PUT","caronas/"+ida,edicao,null,200);
+        // Uma oferta anterior à V12 continua editável sem endereços no perfil.
+        edicao.remove("enderecoId");
+        banco.update("update oferta set dados=? format json where id=?",json.writeValueAsString(edicao),ida);
+        edicao.put("time","09:00");
+        http(dono,"PUT","caronas/"+ida,edicao,null,200);
+        edicao.put("origin","Rua diferente");
+        http(dono,"PUT","caronas/"+ida,edicao,null,400);
     }
     @Quando("dois passageiros pedem a mesma vaga de ida")
     public void solicitar() throws Exception {
@@ -237,7 +287,7 @@ public class PassosDeOfertas {
         assertFalse(http(dono,"GET","caronas/comunicacao",null,null,200).at("/mensagens/0/readAt").isNull());
 
         http(dono,"PUT",caminho+"recusar",null,null,409);
-        var mudanca=new HashMap<>(dados(false));mudanca.put("seats",2);mudanca.put("origin","Outra origem");
+        var mudanca=new HashMap<>(dados(false));mudanca.put("seats",2);mudanca.put("originPoint",Map.of("lat",-8.1,"lon",-34.9));
         http(dono,"PUT","caronas/"+ida,mudanca,null,409);
         http(dono,"PUT",caminho+"preco",Map.of("versao",2,"centavos",500),null,409);
         http(dono,"PUT","caronas/"+ida,dados(false),null,409);

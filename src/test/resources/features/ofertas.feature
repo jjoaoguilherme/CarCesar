@@ -26,3 +26,7 @@ Funcionalidade: Oferecer e pedir carona em contas independentes
     Dado que um motorista publicou uma ida e uma volta com uma vaga cada
     Quando dois passageiros pedem a mesma vaga de ida
     Então o encerramento cobra somente presentes e a conferência libera cada participante
+
+  Cenário: Endereços particulares e percurso preservado
+    Dado que um motorista publicou uma ida e uma volta com uma vaga cada
+    Então somente o titular gerencia seus endereços e as ofertas preservam o trajeto publicado
