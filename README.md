@@ -2,6 +2,16 @@
 
 Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. O servidor gerencia cadastro, confirmação de e-mail, sessão, recuperação de senha, edição de perfil, progresso dos guias administração de contas, garagem, ofertas, pedidos e planejamento de caronas. A interface HTML/CSS/JS usa a mesma origem da API.
 
+## Execução para avaliação
+
+A entrega roda no computador do avaliador. O GitHub disponibiliza o código-fonte. Cada instalação cria seu próprio banco H2. Para avaliar a interação entre motorista e passageiro, use duas contas no mesmo servidor, uma em janela normal e outra em janela privativa.
+
+No Windows, extraia o projeto, instale o JDK 21 e configure `JAVA_HOME` e o `PATH` conforme a seção **Iniciar e verificar**. Abra o PowerShell na pasta que contém `pom.xml` e execute `.\mvnw.cmd clean verify`. Quando aparecer **BUILD SUCCESS**, escolha uma das opções abaixo.
+
+**Para avaliar sem configurar e-mail**, siga os dois últimos comandos da seção **Iniciar e verificar** para abrir o perfil `dev`. Cadastre um estudante fictício com domínio `@cesar.school`. Abra o arquivo de mensagem mais recente em `data/caixa-local/`, confira o destinatário e insira o código de oito dígitos no site.
+
+**Para testar a entrega na caixa de entrada**, dê dois cliques em `Abrir CarCesar.cmd`. Na primeira execução, digite na janela a senha de app de 16 caracteres do Gmail remetente e, quando solicitado, o endereço completo desse mesmo Gmail. O iniciador protege a senha com a conta do Windows e abre o site. Mantenha a janela aberta. No site, cadastre um endereço institucional ao qual tenha acesso e confirme o código recebido. O Gmail usado pelo servidor para enviar mensagens e o endereço do estudante que recebe o código têm funções distintas. [Gerenciar senhas de app do Google](https://myaccount.google.com/apppasswords)
+
 ## Endereços e mapa das caronas
 
 Em **Meu perfil → Meus endereços**, cadastre rua, número, bairro, cidade, UF e CEP. O complemento é opcional e privado. O CarCesar consulta o Photon ao completar os campos e usa os dados do OpenStreetMap. Confira sugestões aproximadas ou clique no mapa para posicionar o marcador. A consulta externa exclui o complemento. A variável opcional `CARCESAR_PHOTON_URL` aceita o endereço do endpoint de pesquisa de uma instalação própria do Photon. A consulta e as imagens do mapa dependem de conexão. Os endereços e pontos já salvos ficam no banco local.
