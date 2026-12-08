@@ -4,7 +4,7 @@ Aplicação acadêmica de caronas da CESAR School em Java, Spring Boot e H2. O s
 
 ## Execução para avaliação
 
-A entrega roda no computador do avaliador. O GitHub disponibiliza o código-fonte. Cada instalação cria seu próprio banco H2. Para avaliar a interação entre motorista e passageiro, use duas contas no mesmo servidor, uma em janela normal e outra em janela privativa.
+A entrega roda no computador do avaliador. O GitHub disponibiliza o código-fonte. Por padrão, cada instalação cria seu próprio banco H2. Para compartilhar contas e caronas entre computadores, use um único servidor conforme o [guia de acesso compartilhado](docs/servidor-compartilhado.md). Para avaliar a interação entre motorista e passageiro, use duas contas no mesmo servidor, uma em janela normal e outra em janela privativa.
 
 No Windows, extraia o projeto, instale o JDK 21 e configure `JAVA_HOME` e o `PATH` conforme a seção **Iniciar e verificar**. Abra o PowerShell na pasta que contém `pom.xml` e execute `.\mvnw.cmd clean verify`. Quando aparecer **BUILD SUCCESS**, escolha uma das opções abaixo.
 
@@ -70,7 +70,7 @@ A garagem usa o banco H2 da aplicação. O cadastro começa vazio para cada cont
 ### Conferir ofertas e pedidos em duas contas
 
 1. Abra uma sessão como motorista e outra em janela privativa como passageiro, com contas confirmadas distintas. Na área do motorista, publique uma ida para um dos campi com data futura, preço por pessoa e um veículo ativo.
-2. Como passageiro, abra **Buscar caronas**. Informe sentido, campus, data e parada, abra a oferta e solicite a vaga. Confira **Pendente** em **Minhas caronas**. No motorista, reabra **Gerenciar** para consultar o pedido e o número de vagas livres.
+2. Como passageiro, abra **Buscar caronas**. Informe sentido, data e selecione um endereço cadastrado, abra a oferta e solicite a vaga. Confira **Pendente** em **Minhas caronas**. No motorista, reabra **Gerenciar** para consultar o pedido e o número de vagas livres.
 3. Desista na janela do passageiro e confira o estado **Cancelada** nas duas sessões. Para uma volta, publique outra oferta com encontro no campus e destino final. O passageiro informa onde quer descer.
 4. Fechar solicitações encerra os pedidos pendentes. Reabrir antes do horário permite novos pedidos. Cancelar encerra a oferta e libera o veículo quando ele já não tem outras ofertas ativas. Após o horário de partida, o servidor encerra os pedidos pendentes ao consultar as caronas.
 
@@ -116,11 +116,11 @@ A base H2 começa vazia. O pacote original veio sem banco de uso. Um arquivo SQL
 
 ## Estado funcional e organização
 
-A identidade, o perfil editável, os guias, as decisões administrativas, os veículos e os abastecimentos são persistidos no servidor. Novas ofertas e pedidos ficam no H2 e podem ser consultados em outras sessões. Viagens anteriores e mensagens do protótipo ainda usam o armazenamento local da conta. Os relatórios gravados após o cadastro ficam associados ao estudante autenticado. A migração V2 preserva os relatórios anteriores sem atribuí-los a contas novas. As páginas de prévia e o script de demonstração estão excluídos do JAR.
+O servidor persiste contas, perfis, endereços, veículos, ofertas, solicitações, viagens, mensagens, pagamentos e avaliações no banco H2. Cada instalação mantém seus próprios dados. Duas contas no mesmo servidor compartilham as caronas publicadas.
 
-O backend está organizado por contexto. Em `financeiro/`, `dominio` representa e valida o relatório, `aplicacao` define a porta de armazenamento, `infraestrutura` implementa essa porta com JPA e `web` mantém o contrato HTTP usado pelo frontend. Domínio e porta dependem apenas de Java. Os próximos contextos seguem essa direção de dependências conforme seus casos de uso forem implementados.
+O backend está organizado em contextos de identidade, garagem, caronas, comunicação e financeiro. Os pacotes distinguem domínio, aplicação, infraestrutura e interfaces HTTP. As migrações Flyway ficam em `src/main/resources/db/migration`.
 
-O [plano acadêmico](docs/plano-academico.md) relaciona linguagem, jornadas, etapas, testes e padrões. O [mapa dos contextos](docs/modelagem/carcesar.cml) importa os [subdomínios](docs/modelagem/subdominios.cml). As telas de referência e os materiais anteriores estão em `docs/referencias/`. O enunciado da disciplina está em `docs/referencias/documentos/Trabalho em grupo.pdf`.
+O [plano acadêmico](docs/plano-academico.md) reúne a linguagem do domínio, as histórias e os padrões. O [mapa de contextos](docs/modelagem/carcesar.cml) importa os [subdomínios](docs/modelagem/subdominios.cml). O enunciado e as referências visuais estão em `docs/referencias/`.
 
 ## Mensagens e notificações
 

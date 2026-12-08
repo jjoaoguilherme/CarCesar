@@ -28,6 +28,23 @@ function Find-Java {
 }
 
 try {
+    # Clientes abrem o servidor central; nao iniciam Java nem criam banco local.
+    $urlServidor = $env:CARCESAR_SERVIDOR_URL
+    $arquivoServidor = Join-Path $raiz 'servidor.txt'
+    if (-not $urlServidor -and (Test-Path -LiteralPath $arquivoServidor)) {
+        $urlServidor = (Get-Content -LiteralPath $arquivoServidor -Raw).Trim()
+    }
+    if ($urlServidor) {
+        $destino = $null
+        if (-not [Uri]::TryCreate($urlServidor, [UriKind]::Absolute, [ref]$destino) -or
+            $destino.Scheme -notin @('http', 'https') -or $destino.UserInfo -or
+            $destino.AbsolutePath -ne '/' -or $destino.Query -or $destino.Fragment) {
+            throw 'Informe em servidor.txt a URL HTTP(S) do servidor, sem caminho ou credenciais.'
+        }
+        Start-Process $destino.AbsoluteUri
+        Write-Host "Abrindo o servidor compartilhado: $($destino.AbsoluteUri)"
+        exit 0
+    }
     if (Test-CarCesar) { Start-Process $url; exit 0 }
     if (-not (Test-Path -LiteralPath $jar)) { throw "Pacote ausente: $jar" }
     $java = Find-Java

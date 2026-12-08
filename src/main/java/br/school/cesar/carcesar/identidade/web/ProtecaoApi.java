@@ -18,8 +18,10 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
     private record Janela(long fim, int total) {}
     private final br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens;
     private final Acesso acesso;
+    private final OrigensPermitidas origens;
     private final int limite;
-    ProtecaoApi(Acesso acesso,@org.springframework.beans.factory.annotation.Value("${carcesar.acesso.tentativas-por-janela:60}") int limite,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens) {
+    ProtecaoApi(Acesso acesso,@org.springframework.beans.factory.annotation.Value("${carcesar.acesso.tentativas-por-janela:60}") int limite,br.school.cesar.carcesar.caronas.aplicacao.Viagens viagens, OrigensPermitidas origens) {
+        this.origens = origens;
         this.viagens=viagens;
         this.acesso = acesso;
         this.limite = limite;
@@ -34,7 +36,7 @@ class ProtecaoApi implements HandlerInterceptor, WebMvcConfigurer {
         String caminho = req.getRequestURI();
         if (!Set.of("GET","HEAD","OPTIONS").contains(req.getMethod())) {
             String origem = req.getScheme() + "://" + req.getHeader("Host");
-            if (!Set.of("127.0.0.1", "localhost").contains(req.getServerName()) || !origem.equals(req.getHeader("Origin")))
+            if (!origens.permite(req.getHeader("Origin"), origem, req.getServerName()))
                 return negar(res, 403, "Origem inválida.");
             if (caminho.startsWith("/api/acesso/") && !caminho.endsWith("/logout") && !permitir(req.getRemoteAddr()))
                 return negar(res, 429, "Muitas tentativas. Tente novamente em alguns minutos.");
