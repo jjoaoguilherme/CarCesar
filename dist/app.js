@@ -268,7 +268,7 @@ async function route() {
   const usaCaronas=['financeiro','tendencias-financeiras','criar','editar','ofertas','gerenciar','buscar','carona','minhas-caronas','viagens','viagem','mensagens','notificacoes','pagamentos','recebimentos'].includes(destino);
   if (usaGaragem||usaCaronas) {
     try {
-      if(["criar","editar"].includes(destino)) await Enderecos.carregar();
+      if(["criar","editar","buscar"].includes(destino)) await Enderecos.carregar();
       if(usaGaragem)await Garagem.carregar(CC.repo);
       if(usaCaronas){
         await Caronas.carregar(CC.repo);

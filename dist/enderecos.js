@@ -71,7 +71,7 @@ const Enderecos = (() => {
       }
       lista.append(botao('Cadastrar endereço',()=>editar()));
       if (perfil.retorno) {
-        const link=document.createElement('a'); link.href=perfil.retorno; link.className='cc-button'; link.textContent='Voltar à oferta';
+        const link=document.createElement('a'); link.href=perfil.retorno; link.className='cc-button'; link.textContent=perfil.retorno==='#buscar'?'Voltar à busca':'Voltar à oferta';
         lista.append(link);
       }
     }
